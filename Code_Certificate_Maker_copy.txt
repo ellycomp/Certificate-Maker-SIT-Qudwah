@@ -1,0 +1,253 @@
+// CERTIFICATE MAKER - Code.gs
+const CM = {
+  WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbzqukJ9Nt9lPJR05S1SKeGUrrni4Y2iFlsr60yBU38Pk9yflIhxGeFGMNjqMt9V0Hva/exec',
+  DB_NAME: 'Certificate Maker Database',
+  FOLDER_NAME: 'Certificate Maker Documents',
+  SHEET_NAME: 'Riwayat'
+};
+
+function doGet(e) {
+  try {
+    if (e && e.parameter && e.parameter.verify) return verificationPage(String(e.parameter.verify));
+    return HtmlService.createHtmlOutputFromFile('Index')
+      .setTitle('Certificate Maker')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  } catch (err) {
+    return HtmlService.createHtmlOutput('<h2>Certificate Maker</h2><pre>' + esc(err.message || err) + '</pre>');
+  }
+}
+
+function webAppUrl_() { return CM.WEB_APP_URL.replace(/\/+$/, ''); }
+
+function database_() {
+  const p = PropertiesService.getScriptProperties();
+  let id = p.getProperty('CM_DATABASE_ID');
+  if (id) { try { return SpreadsheetApp.openById(id); } catch (e) { p.deleteProperty('CM_DATABASE_ID'); } }
+  const ss = SpreadsheetApp.create(CM.DB_NAME);
+  p.setProperty('CM_DATABASE_ID', ss.getId());
+  return ss;
+}
+
+function historySheet_() {
+  const ss = database_();
+  let sh = ss.getSheetByName(CM.SHEET_NAME);
+  if (!sh) sh = ss.insertSheet(CM.SHEET_NAME);
+  const wanted = [
+    'Tanggal Terbit','Nama Penerima','Jenis Piagam','Nomor Piagam',
+    'Tempat dan Tanggal','Jabatan Penandatangan','Penandatangan',
+    'NIY Penandatangan','Link PDF','Token Verifikasi',
+    'Hash Tanda Tangan SHA-256','Status Verifikasi','ID Google Drive','URL Verifikasi'
+  ];
+  if (!sh.getLastRow()) {
+    sh.getRange(1,1,1,wanted.length).setValues([wanted]).setFontWeight('bold');
+  } else {
+    const existing = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(String);
+    wanted.forEach(h => { if (existing.indexOf(h) < 0) sh.getRange(1,sh.getLastColumn()+1).setValue(h); });
+  }
+  sh.setFrozenRows(1);
+  return sh;
+}
+
+function storage_() {
+  const p = PropertiesService.getScriptProperties();
+  let id = p.getProperty('CM_FOLDER_ID');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { p.deleteProperty('CM_FOLDER_ID'); } }
+  const folder = DriveApp.createFolder(CM.FOLDER_NAME);
+  p.setProperty('CM_FOLDER_ID',folder.getId());
+  return folder;
+}
+
+function prepareVerification(data) {
+  validateData_(data,false);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = historySheet_();
+    const now = new Date();
+    const unit = String(data.unit || 'SDITQ').toUpperCase();
+    if (unit !== 'SDITQ' && unit !== 'KBITQ') throw new Error('Pilih unit SDITQ atau KBITQ.');
+    const number = nextCertificateNumber_(sh, unit, now);
+    const token = Utilities.getUuid().replace(/-/g,'');
+    const url = webAppUrl_() + '?verify=' + encodeURIComponent(token);
+    const headers = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0];
+    const values = {
+      'Tanggal Terbit':now,
+      'Nama Penerima':clean_(data.name),
+      'Jenis Piagam':clean_(data.kind || 'PIAGAM PENGHARGAAN'),
+      'Nomor Piagam':number,
+      'Tempat dan Tanggal':clean_(data.date),
+      'Jabatan Penandatangan':clean_(data.position),
+      'Penandatangan':clean_(data.signer),
+      'NIY Penandatangan':clean_(data.niy),
+      'Token Verifikasi':token,
+      'Hash Tanda Tangan SHA-256':String(data.signatureHash).toLowerCase(),
+      'Status Verifikasi':'PENDING',
+      'URL Verifikasi':url
+    };
+    sh.appendRow(headers.map(h => Object.prototype.hasOwnProperty.call(values,h) ? values[h] : ''));
+    return {token:token,verifyUrl:url,number:number};
+  } finally { lock.releaseLock(); }
+}
+
+// Memilih nomor urut terkecil yang belum dipakai pada unit dan tahun yang sama.
+// Jika riwayat dihapus, nomor tersebut otomatis tersedia kembali.
+function nextCertificateNumber_(sh, unit, date) {
+  const tz = Session.getScriptTimeZone();
+  const year = Utilities.formatDate(date, tz, 'yyyy');
+  const month = Number(Utilities.formatDate(date, tz, 'M'));
+  const romanMonths = ['', 'I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+  const rows = sh.getDataRange().getValues();
+  const headers = rows[0].map(String);
+  const numberCol = headers.indexOf('Nomor Piagam');
+  const used = new Set();
+  const pattern = new RegExp('^(\\d+)/' + unit + '/SR/[IVX]+/' + year + '$');
+  for (let r=1; r<rows.length; r++) {
+    const m = String(rows[r][numberCol] || '').match(pattern);
+    if (m) used.add(Number(m[1]));
+  }
+  let seq = 1;
+  while (used.has(seq)) seq++;
+  return String(seq).padStart(3,'0') + '/' + unit + '/SR/' + romanMonths[month] + '/' + year;
+}
+
+function saveCertificate(data) {
+  validateData_(data,true);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  let file = null;
+  try {
+    const sh = historySheet_(), all = sh.getDataRange().getValues(), headers = all[0].map(String);
+    const ix = h => headers.indexOf(h);
+    const tokenIx=ix('Token Verifikasi'), statusIx=ix('Status Verifikasi'), hashIx=ix('Hash Tanda Tangan SHA-256'), nameIx=ix('Nama Penerima');
+    if ([tokenIx,statusIx,hashIx,nameIx].some(x=>x<0)) throw new Error('Kolom database tidak lengkap.');
+    let rowNo=0;
+    for(let r=1;r<all.length;r++) if(String(all[r][tokenIx])===String(data.token)){rowNo=r+1;break;}
+    if(!rowNo) throw new Error('Token verifikasi tidak ditemukan.');
+    if(String(sh.getRange(rowNo,statusIx+1).getValue())!=='PENDING') throw new Error('Token sudah digunakan atau tidak berstatus PENDING.');
+    if(String(sh.getRange(rowNo,hashIx+1).getValue()).toLowerCase()!==String(data.signatureHash).toLowerCase()) throw new Error('Hash tanda tangan tidak cocok.');
+    if(String(sh.getRange(rowNo,nameIx+1).getValue())!==clean_(data.name)) throw new Error('Nama penerima tidak cocok.');
+
+    const safe=clean_(data.name).replace(/[^\w\- ]/g,'').trim().replace(/\s+/g,'_') || 'Penerima';
+    const stamp=Utilities.formatDate(new Date(),Session.getScriptTimeZone(),'yyyyMMdd_HHmmss');
+    const blob=Utilities.newBlob(Utilities.base64Decode(data.pdfBase64),'application/pdf','Piagam_'+safe+'_'+stamp+'.pdf');
+    file=storage_().createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK,DriveApp.Permission.VIEW);
+    const fileId=file.getId(), fileUrl='https://drive.google.com/file/d/'+fileId+'/view';
+    const verifyUrl=webAppUrl_()+'?verify='+encodeURIComponent(data.token);
+    const updates={'Link PDF':fileUrl,'ID Google Drive':fileId,'URL Verifikasi':verifyUrl,'Status Verifikasi':'VALID'};
+    Object.keys(updates).forEach(h=>{const c=ix(h);if(c>=0)sh.getRange(rowNo,c+1).setValue(updates[h]);});
+    return {success:true,fileName:blob.getName(),fileId:fileId,fileUrl:fileUrl,verifyUrl:verifyUrl};
+  } catch(err) {
+    if(file) { try { file.setTrashed(true); } catch(ignore) {} }
+    throw new Error(err.message || String(err));
+  } finally { lock.releaseLock(); }
+}
+
+function verifyCertificate(token) {
+  if(!token)return null;
+  const rows=historySheet_().getDataRange().getValues();
+  if(rows.length<2)return null;
+  const headers=rows[0].map(String), ti=headers.indexOf('Token Verifikasi');
+  if(ti<0)return null;
+  for(let r=1;r<rows.length;r++) if(String(rows[r][ti])===String(token)){
+    const out={};headers.forEach((h,i)=>out[h]=rows[r][i]);return out;
+  }
+  return null;
+}
+
+function verificationPage(token) {
+  const d=verifyCertificate(token);
+  let status='PIAGAM TIDAK DITEMUKAN', cls='invalid', detail='', button='';
+  if(d){
+    const state=String(d['Status Verifikasi']||'');
+    if(state==='VALID'){status='PIAGAM VALID';cls='valid';}
+    else if(state==='DICABUT'){status='PIAGAM DICABUT';cls='invalid';}
+    else {status='PIAGAM BELUM DITERBITKAN';cls='pending';}
+    const fields=[
+      ['Nama Penerima',d['Nama Penerima']],['Jenis Piagam',d['Jenis Piagam']],
+      ['Nomor Piagam',d['Nomor Piagam']],['Tempat dan Tanggal',d['Tempat dan Tanggal']],
+      ['Jabatan Penandatangan',d['Jabatan Penandatangan']],
+      ['Nama Penandatangan',d['Penandatangan']],['NIY Penandatangan',d['NIY Penandatangan']]
+    ];
+    detail=fields.map(a=>'<div class="row"><span>'+esc(a[0])+'</span><b>'+esc(a[1]||'-')+'</b></div>').join('');
+    detail+='<div class="hash"><span>SHA-256 tanda tangan (sidik digital)</span><code>'+esc(d['Hash Tanda Tangan SHA-256']||'-')+'</code></div>';
+    if(state==='VALID' && d['Link PDF']) button='<a class="button" href="'+esc(d['Link PDF'])+'" target="_blank" rel="noopener">BUKA / UNDUH PIAGAM PDF</a>';
+  }
+  const html=`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verifikasi Piagam</title>
+  <style>*{box-sizing:border-box}body{margin:0;padding:22px;background:#f1f4f5;font-family:Arial;color:#24343a}.card{max-width:650px;margin:28px auto;background:white;border-radius:16px;padding:28px;box-shadow:0 5px 24px #102b3518}h1{text-align:center;font-size:22px;color:#173b45;margin:0 0 7px}.sub{text-align:center;color:#748187;font-size:12px;letter-spacing:1px;margin-bottom:24px}.badge{text-align:center;padding:16px;border-radius:9px;color:white;font-size:19px;font-weight:bold;margin-bottom:22px}.valid{background:#187a45}.invalid{background:#a83232}.pending{background:#a47720}.row{padding:12px 0;border-bottom:1px solid #e8edef;display:flex;justify-content:space-between;gap:18px}.row span{color:#6d7b80;font-size:13px;min-width:42%}.row b{text-align:right;font-size:14px;overflow-wrap:anywhere}.hash{margin-top:20px;padding:14px;background:#f4f7f8;border-radius:8px}.hash span{display:block;font-size:12px;color:#66777d;margin-bottom:8px}.hash code{display:block;font-size:11px;overflow-wrap:anywhere;color:#173b45}.button{display:block;text-align:center;background:#173b45;color:white;text-decoration:none;padding:15px;border-radius:8px;margin-top:24px;font-weight:bold}.note{font-size:11px;color:#849095;line-height:1.5;text-align:center;margin-top:22px}@media(max-width:480px){.card{padding:20px}.row{display:block}.row b{display:block;text-align:left;margin-top:6px}.row span{display:block}}</style></head>
+  <body><div class="card"><h1>CERTIFICATE MAKER</h1><div class="sub">SISTEM VERIFIKASI PIAGAM DIGITAL</div><div class="badge ${cls}">${status}</div>${detail}${button}
+  <div class="note">Halaman ini menampilkan data penerbitan dan sidik digital tanda tangan yang tersimpan. Hash SHA-256 membantu pemeriksaan integritas, tetapi bukan sertifikat tanda tangan elektronik tersertifikasi.</div></div></body></html>`;
+  return HtmlService.createHtmlOutput(html).setTitle('Verifikasi Piagam');
+}
+
+function getCertificateHistory() {
+  const sh = historySheet_();
+  const rows = sh.getDataRange().getValues();
+  if (rows.length < 2) return [];
+  const h = rows[0].map(String);
+  const col = name => h.indexOf(name);
+  const result = [];
+  for (let r=1; r<rows.length; r++) {
+    const row = rows[r];
+    const token = row[col('Token Verifikasi')];
+    if (!token) continue;
+    result.push({
+      token:String(token),
+      date:row[col('Tanggal Terbit')] instanceof Date ? Utilities.formatDate(row[col('Tanggal Terbit')],Session.getScriptTimeZone(),'dd/MM/yyyy HH:mm') : String(row[col('Tanggal Terbit')]||''),
+      name:String(row[col('Nama Penerima')]||''),
+      kind:String(row[col('Jenis Piagam')]||''),
+      number:String(row[col('Nomor Piagam')]||''),
+      status:String(row[col('Status Verifikasi')]||''),
+      pdf:String(row[col('Link PDF')]||'')
+    });
+  }
+  return result.reverse();
+}
+
+function deleteCertificateHistory(token) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = historySheet_();
+    const all = sh.getDataRange().getValues();
+    const h = all[0].map(String);
+    const ti = h.indexOf('Token Verifikasi'), fi = h.indexOf('ID Google Drive');
+    for (let r=1; r<all.length; r++) {
+      if (String(all[r][ti]) === String(token)) {
+        const fileId = fi >= 0 ? String(all[r][fi]||'') : '';
+        if (fileId) { try { DriveApp.getFileById(fileId).setTrashed(true); } catch(e) {} }
+        sh.deleteRow(r+1);
+        return {success:true};
+      }
+    }
+    throw new Error('Riwayat piagam tidak ditemukan.');
+  } finally { lock.releaseLock(); }
+}
+
+function clearCertificateHistory() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = historySheet_();
+    const all = sh.getDataRange().getValues();
+    if (all.length < 2) return {success:true,deleted:0};
+    const h = all[0].map(String), fi = h.indexOf('ID Google Drive');
+    let deleted = 0;
+    for (let r=1; r<all.length; r++) {
+      const fileId = fi >= 0 ? String(all[r][fi]||'') : '';
+      if (fileId) { try { DriveApp.getFileById(fileId).setTrashed(true); } catch(e) {} }
+      deleted++;
+    }
+    sh.deleteRows(2, all.length-1);
+    return {success:true,deleted:deleted};
+  } finally { lock.releaseLock(); }
+}
+
+function getAppLinks(){return {spreadsheetUrl:database_().getUrl(),folderUrl:storage_().getUrl()};}
+function validateData_(d,needPdf){
+  if(!d||!String(d.name||'').trim())throw new Error('Nama penerima wajib diisi.');
+  if(!/^[a-f0-9]{64}$/i.test(String(d.signatureHash||'')))throw new Error('Hash SHA-256 tanda tangan tidak valid.');
+  if(needPdf&&(!d.token||!d.pdfBase64))throw new Error('Token verifikasi atau PDF belum tersedia.');
+}
+function clean_(v){return String(v==null?'':v).trim();}
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
