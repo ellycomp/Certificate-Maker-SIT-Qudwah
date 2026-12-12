@@ -345,7 +345,7 @@ async function prepareVerification(data: Record<string, unknown>) {
 
   const certificateNumber = await nextCertificateNumber(unit);
   const token = crypto.randomUUID().replace(/-/g, "");
-  const verificationUrl = `${PUBLIC_VERIFY_URL}?verify=${encodeURIComponent(token)}`;
+  const verificationUrl = `https://ellycomp.github.io/Certificate-Maker-SIT-Qudwah/verify.html?t=${encodeURIComponent(token)}`;
 
   const { data: inserted, error } = await supabase
     .from("certificates")
