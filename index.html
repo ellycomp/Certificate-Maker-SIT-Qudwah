@@ -315,11 +315,12 @@ async function createPDF(quality){
  const qr=$('qrSignature'),qrCanvas=qr.querySelector('canvas'),qrImg=qr.querySelector('img'),qb=box(qr);
  if(qrCanvas)addImage(qrCanvas.toDataURL('image/png'),'PNG',qb);
  else if(qrImg)addImage(qrImg.src,'PNG',qb);
- // Elemen teks berdasarkan ID HTML yang benar-benar ada pada template.
- const textIds=['pKodeVerifikasi','pNomor','pJenis','pNama','pKeterangan','pTanggal','pJabatan','pKepala','pNiy'];
- const addText=el=>{
+ // Teks PDF mengikuti posisi elemen HTML. Dua bidang di baris atas
+ // digambar sebagai satu teks utuh agar label dan nilainya sejajar.
+ const textIds=['pJenis','pNama','pKeterangan','pTanggal','pJabatan','pKepala','pNiy'];
+ const addText=(el,overrideText)=>{
   const b=box(el),cs=getComputedStyle(el);
-  const raw=(el.innerText||el.textContent||'').replace(/\r/g,'').trim();
+  const raw=(overrideText!==undefined?overrideText:(el.innerText||el.textContent||'')).replace(/\r/g,'').trim();
   if(!raw||b.w<=0||b.h<=0)return;
   const family=/serif/i.test(cs.fontFamily)?'times':'helvetica';
   const weight=(parseInt(cs.fontWeight,10)>=600||cs.fontWeight==='bold')?'bold':'normal';
@@ -339,15 +340,18 @@ async function createPDF(quality){
   }
  };
  textIds.forEach(id=>{const el=$(id);if(el)addText(el);});
- // Label di dalam dua bidang nomor/verifikasi ikut dicetak sebagai teks vektor.
  ['.cert-verification-code','.cert-number'].forEach(sel=>{
   const el=certificate.querySelector(sel);if(!el)return;
-  const span=el.querySelector('span');if(!span)return;
+  const b=box(el),cs=getComputedStyle(el);
   const label=el.firstChild&&el.firstChild.nodeType===3?el.firstChild.textContent.trim():'';
-  if(!label)return;
-  const b=box(el),cs=getComputedStyle(el);pdf.setFont('helvetica','bold');
-  pdf.setFontSize(Math.max(4,(parseFloat(cs.fontSize)||15)*sx*72/25.4));pdf.setTextColor(...rgb(cs.color));
-  pdf.text(label,sel.includes('verification')?b.x:b.x+b.w,b.y+3.2,{align:sel.includes('verification')?'left':'right'});
+  const value=el.querySelector('span')?.textContent?.trim()||'';
+  const raw=[label,value].filter(Boolean).join(' ');
+  if(!raw||b.w<=0||b.h<=0)return;
+  const px=parseFloat(cs.fontSize)||15,pt=Math.max(4,px*sx*72/25.4);
+  pdf.setFont('helvetica','bold');pdf.setFontSize(pt);pdf.setTextColor(...rgb(cs.color));
+  const align=sel.includes('verification')?'left':'right';
+  const x=align==='left'?b.x:b.x+b.w;
+  pdf.text(raw,x,b.y+Math.max(3.2,pt*.85),{align,maxWidth:b.w});
  });
  return pdf;
 }
