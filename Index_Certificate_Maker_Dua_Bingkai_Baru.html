@@ -38,6 +38,7 @@
 }
 </style></head><body>
 <div id="adminLoginOverlay" style="display:none;position:fixed;inset:0;background:#102f36eF;z-index:99999;align-items:center;justify-content:center;padding:20px"><div style="background:#fff;padding:25px;border-radius:12px;width:min(100%,380px);box-shadow:0 10px 40px #0004"><h2 style="color:#173b45;margin-top:0">Login Administrator</h2><label for="adminEmail">Email</label><input id="adminEmail" type="email" autocomplete="username" placeholder="Email administrator"><label for="adminPassword">Kata sandi</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Kata sandi"><button class="btn" type="button" onclick="loginAdmin()">MASUK</button><div id="adminLoginStatus" class="status"></div></div></div>
+<button id="logoutAdminButton" type="button" onclick="logoutAdmin()" style="position:fixed;right:12px;top:12px;width:auto;margin:0;padding:8px 12px;z-index:1000;background:#a18e4e;color:#fff;display:none">KELUAR ADMIN</button>
 <header>CERTIFICATE MAKER<div style="font-size:12px;font-weight:normal">Pembuat Piagam dan Sertifikat Digital</div></header>
 <div class="layout">
 <section class="panel data-panel"><h3>DATA PIAGAM</h3>
@@ -168,10 +169,13 @@ async function serverCall(method,data){
  const {data:sessionData}=await supabaseClient.auth.getSession();
  const token=sessionData.session?.access_token;
  if(!token)throw new Error('Silakan login sebagai administrator terlebih dahulu.');
+ const requestBody=action==='delete'
+  ? {action,token:(data||{}).token}
+  : {action,data:data||{}};
  const response=await fetch(SUPABASE_URL+'/functions/v1/certificate-api',{
   method:'POST',
   headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+token},
-  body:JSON.stringify({action,data:data||{}})
+  body:JSON.stringify(requestBody)
  });
  const result=await response.json();
  if(!response.ok||!result.success)throw new Error(result.error||'Permintaan ke server gagal.');
@@ -183,17 +187,19 @@ async function loginAdmin(){
  const {error}=await supabaseClient.auth.signInWithPassword({email,password});
  if(error){$('adminLoginStatus').textContent='Login gagal: '+error.message;return;}
  $('adminLoginOverlay').style.display='none';
+ $('logoutAdminButton').style.display='block';
  $('adminLoginStatus').textContent='';
  loadLinks();loadHistory();
 }
 async function logoutAdmin(){
  await supabaseClient.auth.signOut();
+ $('logoutAdminButton').style.display='none';
  $('adminLoginOverlay').style.display='flex';
  $('adminLoginStatus').textContent='Anda telah keluar.';
 }
 async function initAdminAuth(){
  const {data}=await supabaseClient.auth.getSession();
- if(data.session){$('adminLoginOverlay').style.display='none';return true;}
+ if(data.session){$('adminLoginOverlay').style.display='none';$('logoutAdminButton').style.display='block';return true;}
  $('adminLoginOverlay').style.display='flex';return false;
 }
 async function createQR(){
