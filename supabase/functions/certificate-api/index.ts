@@ -347,19 +347,21 @@ async function prepareVerification(data: Record<string, unknown>) {
   const verificationYear = new Date().getFullYear();
   const { data: usedCodes, error: codeError } = await supabase
     .from("certificates")
-    .select("verification_token")
-    .ilike("verification_token", `QDW%${verificationYear}`);
+    .select("verification_code")
+    .neq("verification_status", "REVOKED")
+    .like("verification_code", `QDW%${verificationYear}`);
 
   if (codeError) throw new Error(codeError.message);
 
   const usedSequences = new Set<number>();
   for (const row of usedCodes || []) {
-    const match = String(row.verification_token || "").match(/^QDW(\d+)\d{4}$/);
+    const match = String(row.verification_code || "").match(/^QDW(\d+)\d{4}$/);
     if (match) usedSequences.add(Number(match[1]));
   }
   let codeSequence = 1;
   while (usedSequences.has(codeSequence)) codeSequence++;
-  const token = `QDW${String(codeSequence).padStart(3, "0")}${verificationYear}`;
+  const verificationCode = `QDW${String(codeSequence).padStart(3, "0")}${verificationYear}`;
+  const token = crypto.randomUUID().replace(/-/g, "");
   const verificationUrl = `https://ellycomp.github.io/Certificate-Maker-SIT-Qudwah/verify.html?t=${encodeURIComponent(token)}`;
 
   const { data: inserted, error } = await supabase
@@ -375,6 +377,7 @@ async function prepareVerification(data: Record<string, unknown>) {
       signer_niy: clean(data.niy),
       signature_hash: signatureHash,
       verification_token: token,
+      verification_code: verificationCode,
       verification_status: "PENDING",
       verification_url: verificationUrl,
     })
@@ -387,6 +390,7 @@ async function prepareVerification(data: Record<string, unknown>) {
     id: inserted.id,
     token,
     number: certificateNumber,
+    verificationCode,
     verifyUrl: verificationUrl,
   };
 }
@@ -473,13 +477,15 @@ async function verifyCertificate(token: string) {
 async function getCertificateHistory() {
   const { data, error } = await supabase
     .from("certificates")
-    .select("id,created_at,recipient_name,certificate_type,certificate_number,verification_status,pdf_url,verification_token")
+     .select("id,created_at,recipient_name,certificate_type,certificate_number,verification_code,verification_status,pdf_url,verification_token")
+    .neq("verification_status", "REVOKED")
     .order("created_at", { ascending: false });
 
   if (error) throw new Error(error.message);
 
   return (data || []).map((row) => ({
     token: row.verification_token,
+    verificationCode: row.verification_code,
     date: row.created_at,
     name: row.recipient_name,
     kind: row.certificate_type,
@@ -496,7 +502,7 @@ async function getCertificateHistory() {
 async function deleteCertificateHistory(token: string) {
   const { data: record, error } = await supabase
     .from("certificates")
-    .select("id,google_drive_file_id")
+     .select("id,google_drive_file_id")
     .eq("verification_token", token)
     .maybeSingle();
 
@@ -509,7 +515,7 @@ async function deleteCertificateHistory(token: string) {
 
   const { error: deleteError } = await supabase
     .from("certificates")
-    .delete()
+    .update({ verification_status: "REVOKED" })
     .eq("id", record.id);
 
   if (deleteError) throw new Error(deleteError.message);
@@ -535,8 +541,8 @@ async function clearCertificateHistory() {
 
   const { error: deleteError } = await supabase
     .from("certificates")
-    .delete()
-    .neq("id", "00000000-0000-0000-0000-000000000000");
+    .update({ verification_status: "REVOKED" })
+    .neq("verification_status", "REVOKED");
 
   if (deleteError) throw new Error(deleteError.message);
   return { success: true };
