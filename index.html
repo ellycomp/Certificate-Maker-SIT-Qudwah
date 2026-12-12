@@ -103,6 +103,42 @@ a:hover{text-decoration:underline}
  .history-table{min-width:680px}
 }
 
+
+/* ===== Layout refinement: compact preview, wider design controls ===== */
+@media(min-width:901px){
+ .layout{
+   grid-template-columns:minmax(285px,.78fr) minmax(0,1.22fr);
+   grid-template-rows:auto auto auto;
+   align-items:start;
+   gap:18px;
+ }
+ .data-panel{grid-column:1;grid-row:1}
+ .preview-panel{grid-column:2;grid-row:1;position:static}
+ .settings-panel{grid-column:1/-1;grid-row:2;width:100%}
+ .history-panel{grid-column:1/-1;grid-row:3}
+ #certificate{width:76%;max-width:690px;margin:0 auto}
+ .preview-panel{padding:18px 20px}
+ .settings-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px}
+ .margin-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .settings-panel .settings-grid>div{padding:12px 14px}
+ .settings-panel input,.settings-panel select{min-height:40px}
+}
+@media(min-width:901px) and (max-width:1150px){
+ #certificate{width:88%}
+ .settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:900px){
+ .layout{grid-template-columns:minmax(0,1fr)}
+ .data-panel,.preview-panel,.settings-panel,.history-panel{grid-column:1;grid-row:auto}
+ .preview-panel{position:static}
+ #certificate{width:min(88%,760px);max-width:100%;margin:0 auto}
+ .settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+ #certificate{width:100%}
+ .settings-grid,.margin-grid{grid-template-columns:1fr}
+}
+
 </style></head><body>
 <div id="adminLoginOverlay" style="display:none;position:fixed;inset:0;background:#102f36eF;z-index:99999;align-items:center;justify-content:center;padding:20px"><div style="background:#fff;padding:25px;border-radius:12px;width:min(100%,380px);box-shadow:0 10px 40px #0004"><h2 style="color:#173b45;margin-top:0">Login Administrator</h2><label for="adminEmail">Email</label><input id="adminEmail" type="email" autocomplete="username" placeholder="Email administrator"><label for="adminPassword">Kata sandi</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Kata sandi"><button class="btn" type="button" onclick="loginAdmin()">MASUK</button><div id="adminLoginStatus" class="status"></div></div></div>
 <button id="logoutAdminButton" type="button" onclick="logoutAdmin()" style="position:fixed;right:12px;top:12px;width:auto;margin:0;padding:8px 12px;z-index:1000;background:#a18e4e;color:#fff;display:none">KELUAR ADMIN</button>
