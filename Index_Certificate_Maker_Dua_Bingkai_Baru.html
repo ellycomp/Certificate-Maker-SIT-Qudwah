@@ -54,7 +54,7 @@
 <label>Nomor Induk / NIY</label><input id="niy" value="NIY. 1986201700001">
 <hr><h3>TANDA TANGAN DIGITAL</h3><label>Unggah Gambar Tanda Tangan</label><input type="file" id="signatureFile" accept="image/*">
 <p style="font-size:11px;color:#777">Gambar tanda tangan digunakan untuk membuat sidik digital SHA-256. Gambar tidak dicetak pada piagam.</p><div id="signatureStatus" class="status">Belum ada tanda tangan yang diunggah.</div>
-<button class="btn" id="downloadButton" onclick="downloadPDF()">UNDUH PDF + TERBITKAN VERIFIKASI</button><button class="btn2" id="saveButton" onclick="saveToDrive()">SIMPAN DAN TERBITKAN PIAGAM</button><button class="btn-danger" onclick="buatBaru()">BUAT BARU</button>
+<hr><h3>FORMAT & KUALITAS UNDUHAN</h3><label>Format file</label><select id="exportFormat"><option value="pdf">PDF Biasa (vektor)</option><option value="doc">Microsoft Word (.doc)</option><option value="jpg">JPG</option><option value="png">PNG</option></select><label>Kualitas unduhan</label><select id="exportQuality"><option value="normal">Biasa</option><option value="hd" selected>HD</option><option value="fullhd">Full HD</option></select><p style="font-size:11px;color:#777">Full HD menghasilkan gambar beresolusi tinggi. PDF mempertahankan teks vektor agar tetap tajam saat diperbesar.</p><button class="btn" id="downloadButton" onclick="downloadPDF()">UNDUH PIAGAM</button><button class="btn2" id="saveButton" onclick="saveToDrive()">SIMPAN PDF DAN TERBITKAN PIAGAM</button><button class="btn-danger" onclick="buatBaru()">BUAT BARU</button>
 <div id="status" class="status"></div><div id="autosaveStatus" class="autosave-status">Desain belum disimpan.</div><hr>
 <div class="status"><a id="databaseLink" target="_blank">Buka Database Google Sheets</a><br><br><a id="driveLink" target="_blank">Buka Folder Google Drive</a></div>
 </section>
@@ -241,7 +241,7 @@ async function createQR(){
  new QRCode($('qrSignature'),{text:v.verifyUrl,width:1800,height:1800,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.H});
  setQRSize(val('qrSize')||48);await new Promise(r=>setTimeout(r,500));return v;
 }
-async function createPDF(){
+async function createPDF(quality){
  if(!window.jspdf)throw new Error('Pustaka PDF gagal dimuat.');
  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
  const certificate=$('certificate');
@@ -275,7 +275,7 @@ async function createPDF(){
  // Hanya dekorasi bingkai gambar khusus yang masih menggunakan sumber gambar;
  // seluruh teks utama tidak lagi dirasterisasi.
  if(certificate.classList.contains('border-ornamen-merah-emas')||certificate.classList.contains('border-ornamen-merah-detail')){
-  const c=await html2canvas(border,{scale:6,backgroundColor:null,useCORS:true,allowTaint:false,logging:false});
+  const ornamentScale=quality==='normal'?2:(quality==='hd'?4:6);\n  const c=await html2canvas(border,{scale:ornamentScale,backgroundColor:null,useCORS:true,allowTaint:false,logging:false});
   const b=box(border);pdf.addImage(c.toDataURL('image/png'),'PNG',b.x,b.y,b.w,b.h,undefined,'FAST');c.width=1;c.height=1;
  }
  const addImage=(data,format,b)=>{
@@ -333,16 +333,41 @@ function toBase64(pdf){
  for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,Math.min(i+8192,bytes.length)));
  return btoa(bin);
 }
+function exportScale(){return val('exportQuality')==='normal'?1.25:(val('exportQuality')==='hd'?2.1:3.2);}
+async function renderCertificateCanvas(){
+ if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+ const scale=exportScale();
+ return await html2canvas($('certificate'),{scale,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,logging:false,windowWidth:Math.max(document.documentElement.clientWidth,1200)});
+}
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+async function exportSelected(pdf){
+ const format=val('exportFormat'),quality=val('exportQuality'),name=(val('nama').replace(/[^\w\- ]/g,'').trim().replace(/\s+/g,'_')||'Penerima');
+ if(format==='pdf'){pdf.save('Piagam_'+name+'.pdf');return;}
+ if(format==='jpg'||format==='png'){
+  const canvas=await renderCertificateCanvas();
+  const mime=format==='jpg'?'image/jpeg':'image/png';
+  canvas.toBlob(blob=>{if(!blob)throw new Error('Gagal membuat gambar.');downloadBlob(blob,'Piagam_'+name+(quality==='fullhd'?'_FullHD':quality==='hd'?'_HD':'')+'.'+format);},mime,format==='jpg'?0.96:undefined);
+  return;
+ }
+ if(format==='doc'){
+  const canvas=await renderCertificateCanvas(),data=canvas.toDataURL('image/png');
+  const [w,h]=paperDimensions();
+  const html='<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:'+w+'mm '+h+'mm;margin:0}html,body{margin:0;padding:0}img{display:block;width:'+w+'mm;height:'+h+'mm}</style></head><body><img src="'+data+'"></body></html>';
+  downloadBlob(new Blob(['\ufeff',html],{type:'application/msword'}),'Piagam_'+name+'.doc');
+  return;
+ }
+ throw new Error('Format unduhan tidak dikenal.');
+}
 async function issue(downloadLocal){
  const button=$(downloadLocal?'downloadButton':'saveButton');button.disabled=true;$('status').textContent='Memproses piagam...';
  try{
-  const v=await createQR();$('status').textContent='Membuat PDF...';
-  const pdf=await createPDF();$('status').textContent='Menyimpan dan mengaktifkan verifikasi...';
+  const v=await createQR();$('status').textContent='Membuat PDF master berkualitas tinggi...';
+  const pdf=await createPDF(val('exportQuality'));$('status').textContent='Menyimpan dan mengaktifkan verifikasi...';
   const payload=Object.assign(certificateData(),{token:v.token,pdfBase64:toBase64(pdf)});
   const result=await serverCall('saveCertificate',payload);
   if(!result||!result.success)throw new Error('Penerbitan belum dikonfirmasi server.');
-  if(downloadLocal){const n=val('nama').replace(/[^\w\- ]/g,'').trim().replace(/\s+/g,'_')||'Penerima';pdf.save('Piagam_'+n+'.pdf');}
-  $('status').innerHTML='<b>PIAGAM BERHASIL DITERBITKAN.</b><br><br><a target="_blank" href="'+result.fileUrl+'">BUKA PDF PIAGAM</a><br><br><a target="_blank" href="'+result.verifyUrl+'">BUKA HALAMAN VERIFIKASI</a>';
+  if(downloadLocal){$('status').textContent='Menyiapkan file unduhan...';await exportSelected(pdf);}
+  $('status').innerHTML='<b>PIAGAM BERHASIL DITERBITKAN.</b><br><br><a target="_blank" href="'+result.fileUrl+'">BUKA PDF MASTER DI GOOGLE DRIVE</a><br><br><a target="_blank" href="'+result.verifyUrl+'">BUKA HALAMAN VERIFIKASI</a>';
   loadLinks();
  }catch(err){$('status').textContent='Gagal menerbitkan piagam: '+(err.message||String(err));$('qrSignature').innerHTML='';currentVerification=null;}
  finally{button.disabled=false;}
