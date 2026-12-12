@@ -251,7 +251,7 @@ async function createPDF(){
  const pdf=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[W,H],compress:true});
  const sx=W/rect.width, sy=H/rect.height;
  const box=el=>{const r=el.getBoundingClientRect();return{x:(r.left-rect.left)*sx,y:(r.top-rect.top)*sy,w:r.width*sx,h:r.height*sy};};
- const rgb=v=>{const m=String(v).match(/[\\d.]+/g);return m&&m.length>=3?m.slice(0,3).map(Number):[36,63,73];};
+ const rgb=v=>{const m=String(v).match(/[\d.]+/g);return m&&m.length>=3?m.slice(0,3).map(Number):[36,63,73];};
  const border=document.querySelector('.cert-border'),inner=document.querySelector('.cert-inner');
  const borderCss=getComputedStyle(border),innerCss=getComputedStyle(inner);
  const drawBorder=(el,css)=>{
@@ -286,7 +286,7 @@ async function createPDF(){
  const logo=$('logoPreview');
  if(logo&&logo.style.display!=='none'&&logo.src){
   const b=box(document.querySelector('.logo-slot'));
-  const fmt=/^data:image\\/png/i.test(logo.src)?'PNG':(/^data:image\\/webp/i.test(logo.src)?'WEBP':'JPEG');
+  const fmt=/^data:image\/png/i.test(logo.src)?'PNG':(/^data:image\/webp/i.test(logo.src)?'WEBP':'JPEG');
   addImage(logo.src,fmt,b);
  }
  const qr=$('qrSignature'),qrCanvas=qr.querySelector('canvas'),qrImg=qr.querySelector('img'),qb=box(qr);
@@ -296,7 +296,7 @@ async function createPDF(){
  const textIds=['pKodeVerifikasi','pNomor','pJenis','pNama','pKeterangan','pTanggal','pJabatan','pKepala','pNiy'];
  const addText=el=>{
   const b=box(el),cs=getComputedStyle(el);
-  const raw=(el.innerText||el.textContent||'').replace(/\\r/g,'').trim();
+  const raw=(el.innerText||el.textContent||'').replace(/\r/g,'').trim();
   if(!raw||b.w<=0||b.h<=0)return;
   const family=/serif/i.test(cs.fontFamily)?'times':'helvetica';
   const weight=(parseInt(cs.fontWeight,10)>=600||cs.fontWeight==='bold')?'bold':'normal';
