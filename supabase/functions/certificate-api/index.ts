@@ -345,46 +345,33 @@ async function prepareVerification(data: Record<string, unknown>) {
 
   const certificateNumber = await nextCertificateNumber(unit);
   const verificationYear = new Date().getFullYear();
-  const { data: usedCodes, error: codeError } = await supabase
-    .from("certificates")
-    .select("verification_code")
-    .neq("verification_status", "DICABUT")
-    .like("verification_code", `QDW%${verificationYear}`);
-
-  if (codeError) throw new Error(codeError.message);
-
-  const usedSequences = new Set<number>();
-  for (const row of usedCodes || []) {
-    const match = String(row.verification_code || "").match(/^QDW(\d+)\d{4}$/);
-    if (match) usedSequences.add(Number(match[1]));
-  }
-  let codeSequence = 1;
-  while (usedSequences.has(codeSequence)) codeSequence++;
-  const verificationCode = `QDW${String(codeSequence).padStart(3, "0")}${verificationYear}`;
   const token = crypto.randomUUID().replace(/-/g, "");
   const verificationUrl = `https://ellycomp.github.io/Certificate-Maker-SIT-Qudwah/verify.html?t=${encodeURIComponent(token)}`;
 
-  const { data: inserted, error } = await supabase
-    .from("certificates")
-    .insert({
-      unit,
-      recipient_name: name,
-      certificate_type: clean(data.kind || "PIAGAM PENGHARGAAN"),
-      certificate_number: certificateNumber,
-      place_and_date: clean(data.date),
-      signer_position: clean(data.position),
-      signer_name: clean(data.signer),
-      signer_niy: clean(data.niy),
-      signature_hash: signatureHash,
-      verification_token: token,
-      verification_code: verificationCode,
-      verification_status: "PENDING",
-      verification_url: verificationUrl,
-    })
-    .select("id")
-    .single();
+  // Alokasi kode dan INSERT dilakukan dalam satu transaksi PostgreSQL
+  // agar penerbitan bersamaan tidak mendapatkan kode yang sama.
+  const { data: inserted, error } = await supabase.rpc(
+    "prepare_certificate_with_verification_code",
+    {
+      p_unit: unit,
+      p_recipient_name: name,
+      p_certificate_type: clean(data.kind || "PIAGAM PENGHARGAAN"),
+      p_certificate_number: certificateNumber,
+      p_place_and_date: clean(data.date),
+      p_signer_position: clean(data.position),
+      p_signer_name: clean(data.signer),
+      p_signer_niy: clean(data.niy),
+      p_signature_hash: signatureHash,
+      p_verification_token: token,
+      p_verification_url: verificationUrl,
+    },
+  );
 
   if (error) throw new Error(error.message);
+  if (!inserted?.id || !inserted?.verification_code) {
+    throw new Error("Database tidak mengembalikan data kode verifikasi.");
+  }
+  const verificationCode = String(inserted.verification_code);
 
   return {
     id: inserted.id,
