@@ -37,6 +37,7 @@
   display:none!important;
 }
 </style></head><body>
+<div id="adminLoginOverlay" style="display:none;position:fixed;inset:0;background:#102f36eF;z-index:99999;align-items:center;justify-content:center;padding:20px"><div style="background:#fff;padding:25px;border-radius:12px;width:min(100%,380px);box-shadow:0 10px 40px #0004"><h2 style="color:#173b45;margin-top:0">Login Administrator</h2><label for="adminEmail">Email</label><input id="adminEmail" type="email" autocomplete="username" placeholder="Email administrator"><label for="adminPassword">Kata sandi</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Kata sandi"><button class="btn" type="button" onclick="loginAdmin()">MASUK</button><div id="adminLoginStatus" class="status"></div></div></div>
 <header>CERTIFICATE MAKER<div style="font-size:12px;font-weight:normal">Pembuat Piagam dan Sertifikat Digital</div></header>
 <div class="layout">
 <section class="panel data-panel"><h3>DATA PIAGAM</h3>
@@ -89,6 +90,7 @@
 <button class="btn-danger" style="max-width:220px;margin-left:8px" onclick="hapusSemuaRiwayat()">HAPUS SEMUA RIWAYAT</button>
 <div class="history-table-wrap"><table class="history-table"><thead><tr><th>Tanggal</th><th>Nama</th><th>Jenis</th><th>Nomor</th><th>Status</th><th>PDF</th><th>Aksi</th></tr></thead><tbody id="historyBody"><tr><td colspan="7">Memuat riwayat...</td></tr></tbody></table></div><div id="historyStatus" class="status"></div></section></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), val=id=>$(id).value;
@@ -157,8 +159,42 @@ $('signatureFile').addEventListener('change',e=>loadImage(e.target.files[0],asyn
  catch(err){signatureReady=false;signatureHash='';$('signatureStatus').textContent='Gagal: '+err.message;}
 }));
 function certificateData(){return {name:val('nama').trim(),kind:val('jenis'),unit:val('unit'),number:val('nomor'),date:val('tanggal'),position:val('jabatan'),signer:val('kepala'),niy:val('niy'),signatureHash};}
-function serverCall(method,data){
- return new Promise((resolve,reject)=>{const runner=google.script.run.withSuccessHandler(resolve).withFailureHandler(e=>reject(new Error(e&&e.message?e.message:String(e))));runner[method](data);});
+const SUPABASE_URL='https://gpnowrzeewbjeuxxwmyi.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable__CqWZJ7eWGixxvP2VEKf7g_tLGjJqVk';
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+async function serverCall(method,data){
+ const map={prepareVerification:'prepare',saveCertificate:'save',getCertificateHistory:'history',deleteCertificateHistory:'delete',clearCertificateHistory:'clear',getAppLinks:'links'};
+ const action=map[method]||method;
+ const {data:sessionData}=await supabaseClient.auth.getSession();
+ const token=sessionData.session?.access_token;
+ if(!token)throw new Error('Silakan login sebagai administrator terlebih dahulu.');
+ const response=await fetch(SUPABASE_URL+'/functions/v1/certificate-api',{
+  method:'POST',
+  headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+token},
+  body:JSON.stringify({action,data:data||{}})
+ });
+ const result=await response.json();
+ if(!response.ok||!result.success)throw new Error(result.error||'Permintaan ke server gagal.');
+ return result.data;
+}
+async function loginAdmin(){
+ const email=$('adminEmail').value.trim(),password=$('adminPassword').value;
+ $('adminLoginStatus').textContent='Memeriksa akun...';
+ const {error}=await supabaseClient.auth.signInWithPassword({email,password});
+ if(error){$('adminLoginStatus').textContent='Login gagal: '+error.message;return;}
+ $('adminLoginOverlay').style.display='none';
+ $('adminLoginStatus').textContent='';
+ loadLinks();loadHistory();
+}
+async function logoutAdmin(){
+ await supabaseClient.auth.signOut();
+ $('adminLoginOverlay').style.display='flex';
+ $('adminLoginStatus').textContent='Anda telah keluar.';
+}
+async function initAdminAuth(){
+ const {data}=await supabaseClient.auth.getSession();
+ if(data.session){$('adminLoginOverlay').style.display='none';return true;}
+ $('adminLoginOverlay').style.display='flex';return false;
 }
 async function createQR(){
  if(!signatureReady||!signatureHash)throw new Error('Unggah gambar tanda tangan terlebih dahulu.');
@@ -206,7 +242,7 @@ async function issue(downloadLocal){
  finally{button.disabled=false;}
 }
 function saveToDrive(){return issue(false);}function downloadPDF(){return issue(true);}
-function loadLinks(){google.script.run.withSuccessHandler(d=>{if(d){$('databaseLink').href=d.spreadsheetUrl;$('driveLink').href=d.folderUrl;}}).getAppLinks();}
+async function loadLinks(){try{const d=await serverCall('getAppLinks');if(d){$('databaseLink').href=d.supabaseUrl;$('databaseLink').textContent='Buka Proyek Supabase';$('driveLink').href=d.driveFolder;}}catch(e){$('status').textContent=e.message;}}
 async function restore(){
  const raw=localStorage.getItem(DESIGN_KEY);if(!raw)return false;restoreMode=true;
  try{
@@ -228,9 +264,10 @@ async function restore(){
  }catch(e){console.warn(e);return false;}finally{restoreMode=false;}
 }
 function htmlSafe(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function loadHistory(){
+async function loadHistory(){
  $('historyBody').innerHTML='<tr><td colspan="7">Memuat riwayat...</td></tr>';
- google.script.run.withSuccessHandler(rows=>{
+ try{
+  const rows=await serverCall('getCertificateHistory');
   const body=$('historyBody');body.innerHTML='';
   if(!rows||!rows.length){body.innerHTML='<tr><td colspan="7">Belum ada riwayat penerbitan.</td></tr>';return;}
   rows.forEach(row=>{
@@ -238,17 +275,17 @@ function loadHistory(){
    tr.innerHTML='<td>'+htmlSafe(row.date)+'</td><td>'+htmlSafe(row.name)+'</td><td>'+htmlSafe(row.kind)+'</td><td>'+htmlSafe(row.number)+'</td><td>'+htmlSafe(row.status)+'</td><td>'+(row.pdf?'<a target="_blank" rel="noopener" href="'+htmlSafe(row.pdf)+'">Buka PDF</a>':'-')+'</td><td><button class="btn-danger mini-btn" type="button">HAPUS</button></td>';
    tr.querySelector('button').addEventListener('click',()=>hapusSatuRiwayat(row.token,row.name,row.number));body.appendChild(tr);
   });
- }).withFailureHandler(e=>{$('historyBody').innerHTML='<tr><td colspan="7">Gagal memuat: '+htmlSafe(e.message||e)+'</td></tr>';}).getCertificateHistory();
+ }catch(e){$('historyBody').innerHTML='<tr><td colspan="7">Gagal memuat: '+htmlSafe(e.message||e)+'</td></tr>';}
 }
 function hapusSatuRiwayat(token,name,number){
  if(!confirm('Hapus riwayat '+number+' atas nama '+name+'? PDF terkait juga akan dihapus dari Drive. Nomor tersebut dapat dipakai kembali.'))return;
  $('historyStatus').textContent='Menghapus riwayat...';
- google.script.run.withSuccessHandler(()=>{$('historyStatus').textContent='Riwayat berhasil dihapus. Nomor tersedia kembali.';loadHistory();loadLinks();}).withFailureHandler(e=>{$('historyStatus').textContent='Gagal menghapus: '+(e.message||e);}).deleteCertificateHistory(token);
+ serverCall('deleteCertificateHistory',{token}).then(()=>{$('historyStatus').textContent='Riwayat berhasil dihapus.';loadHistory();}).catch(e=>{$('historyStatus').textContent='Gagal menghapus: '+e.message;});
 }
 function hapusSemuaRiwayat(){
  if(!confirm('PERINGATAN: Hapus SEMUA riwayat penerbitan dan pindahkan seluruh PDF terkait ke Sampah Google Drive? Tindakan ini tidak dapat dibatalkan dari aplikasi.'))return;
  $('historyStatus').textContent='Menghapus semua riwayat...';
- google.script.run.withSuccessHandler(r=>{$('historyStatus').textContent='Selesai. '+(r.deleted||0)+' riwayat dihapus. Nomor urut tersedia kembali.';loadHistory();loadLinks();}).withFailureHandler(e=>{$('historyStatus').textContent='Gagal menghapus: '+(e.message||e);}).clearCertificateHistory();
+ serverCall('clearCertificateHistory').then(()=>{$('historyStatus').textContent='Semua riwayat berhasil dihapus.';loadHistory();}).catch(e=>{$('historyStatus').textContent='Gagal menghapus: '+e.message;});
 }
 
 function buatBaru(){if(confirm('Buat piagam baru? Desain tersimpan pada browser akan dihapus.')){localStorage.removeItem(DESIGN_KEY);location.reload();}}
@@ -268,6 +305,6 @@ document.addEventListener('DOMContentLoaded',async()=>{
  $('logoPosition').addEventListener('change',()=>{setLogoPosition(val('logoPosition'));autosave();});
  ['marginTop','marginRight','marginBottom','marginLeft'].forEach(id=>$(id).addEventListener('input',setMargins));
  $('recipientColor').addEventListener('input',()=>{document.querySelector('.recipient').style.color=val('recipientColor');autosave();});
- updatePreview();loadLinks();loadHistory();const restored=await restore();setPaperSize();setMargins();applyDistanceSettings();if(!restored)$('autosaveStatus').textContent='Desain awal siap digunakan.';
+ updatePreview();const restored=await restore();setPaperSize();setMargins();applyDistanceSettings();const loggedIn=await initAdminAuth();if(loggedIn){loadLinks();loadHistory();}if(!restored)$('autosaveStatus').textContent='Desain awal siap digunakan.';
 });
 </script></body></html>
