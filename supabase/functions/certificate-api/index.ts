@@ -311,7 +311,8 @@ async function nextCertificateNumber(unit: string) {
   const { data, error } = await supabase
     .from("certificates")
     .select("certificate_number")
-    .ilike("certificate_number", `%/${unit}/SR/%/${year}`);
+    .ilike("certificate_number", `%/${unit}/SR/%/${year}`)
+    .neq("verification_status", "DICABUT");
 
   if (error) throw new Error(error.message);
 
