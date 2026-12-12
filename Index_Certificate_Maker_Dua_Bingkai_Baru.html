@@ -346,7 +346,9 @@ async function exportSelected(pdf){
  if(format==='jpg'||format==='png'){
   const canvas=await renderCertificateCanvas();
   const mime=format==='jpg'?'image/jpeg':'image/png';
-  canvas.toBlob(blob=>{if(!blob)throw new Error('Gagal membuat gambar.');downloadBlob(blob,'Piagam_'+name+(quality==='fullhd'?'_FullHD':quality==='hd'?'_HD':'')+'.'+format);},mime,format==='jpg'?0.96:undefined);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,format==='jpg'?0.96:undefined));
+  if(!blob)throw new Error('Gagal membuat gambar.');
+  downloadBlob(blob,'Piagam_'+name+(quality==='fullhd'?'_FullHD':quality==='hd'?'_HD':'')+'.'+format);
   return;
  }
  if(format==='doc'){
