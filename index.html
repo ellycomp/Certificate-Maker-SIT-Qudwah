@@ -139,6 +139,32 @@ a:hover{text-decoration:underline}
  .settings-grid,.margin-grid{grid-template-columns:1fr}
 }
 
+
+/* Perbaikan susunan desktop: pengaturan mengisi ruang tepat di bawah pratinjau */
+@media(min-width:901px){
+  .layout{
+    grid-template-columns:minmax(300px,.82fr) minmax(0,1.18fr);
+    grid-template-rows:auto auto;
+    align-items:stretch;
+    column-gap:18px;
+    row-gap:16px;
+  }
+  .data-panel{grid-column:1;grid-row:1 / span 2;align-self:stretch}
+  .preview-panel{grid-column:2;grid-row:1;position:static;align-self:start}
+  .settings-panel{grid-column:2;grid-row:2;width:100%;align-self:start}
+  .history-panel{grid-column:1 / -1;grid-row:3}
+  #certificate{width:64%;max-width:520px;margin:0 auto}
+  .preview-panel{padding:15px 17px}
+  .settings-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+  .settings-panel .settings-grid>div{padding:9px 11px}
+  .margin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:901px) and (max-width:1150px){
+  .layout{grid-template-columns:minmax(270px,.9fr) minmax(0,1.1fr)}
+  #certificate{width:72%;max-width:480px}
+  .settings-grid,.margin-grid{grid-template-columns:1fr}
+}
+
 </style></head><body>
 <div id="adminLoginOverlay" style="display:none;position:fixed;inset:0;background:#102f36eF;z-index:99999;align-items:center;justify-content:center;padding:20px"><div style="background:#fff;padding:25px;border-radius:12px;width:min(100%,380px);box-shadow:0 10px 40px #0004"><h2 style="color:#173b45;margin-top:0">Login Administrator</h2><label for="adminEmail">Email</label><input id="adminEmail" type="email" autocomplete="username" placeholder="Email administrator"><label for="adminPassword">Kata sandi</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Kata sandi"><button class="btn" type="button" onclick="loginAdmin()">MASUK</button><div id="adminLoginStatus" class="status"></div></div></div>
 <button id="logoutAdminButton" type="button" onclick="logoutAdmin()" style="position:fixed;right:12px;top:12px;width:auto;margin:0;padding:8px 12px;z-index:1000;background:#a18e4e;color:#fff;display:none">KELUAR ADMIN</button>
