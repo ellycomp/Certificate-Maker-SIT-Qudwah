@@ -242,40 +242,91 @@ async function createQR(){
  setQRSize(val('qrSize')||48);await new Promise(r=>setTimeout(r,500));return v;
 }
 async function createPDF(){
- if(!window.jspdf||!window.html2canvas)throw new Error('Pustaka PDF atau renderer gagal dimuat.');
+ if(!window.jspdf)throw new Error('Pustaka PDF gagal dimuat.');
  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
  const certificate=$('certificate');
- const [paperWidth,paperHeight]=paperDimensions();
- const old={width:certificate.style.width,maxWidth:certificate.style.maxWidth,margin:certificate.style.margin};
- try{
-  // Render pada lebar desktop yang konsisten agar hasil tidak bergantung pada ukuran layar HP.
-  certificate.style.setProperty('width','850px','important');
-  certificate.style.setProperty('max-width','none','important');
-  certificate.style.setProperty('margin','0 auto','important');
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  const rect=certificate.getBoundingClientRect();
-  if(!rect.width||!rect.height)throw new Error('Pratinjau piagam belum siap.');
-  // Target 450 DPI pada ukuran kertas sebenarnya; seluruh desain dirender utuh agar
-  // font, ornamen CSS, logo, dan QR tetap sama persis dengan pratinjau.
-  const scale=Math.min(8,Math.max(1,(450*paperWidth/25.4)/rect.width));
-  const canvas=await html2canvas(certificate,{
-   scale,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,
-   logging:false,foreignObjectRendering:false,removeContainer:true,
-   imageTimeout:20000
-  });
-  if(!canvas.width||!canvas.height)throw new Error('Gagal membuat gambar PDF.');
-  const pdf=new jspdf.jsPDF({
-   orientation:'landscape',unit:'mm',format:[paperWidth,paperHeight],
-   compress:true,putOnlyUsedFonts:true
-  });
-  pdf.addImage(canvas.toDataURL('image/png'),'PNG',0,0,paperWidth,paperHeight,undefined,'FAST');
-  canvas.width=1;canvas.height=1;
-  return pdf;
- }finally{
-  certificate.style.width=old.width;
-  certificate.style.maxWidth=old.maxWidth;
-  certificate.style.margin=old.margin;
+ const rect=certificate.getBoundingClientRect();
+ if(!rect.width||!rect.height)throw new Error('Pratinjau piagam belum siap.');
+ const [W,H]=paperDimensions();
+ const pdf=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[W,H],compress:true});
+ const sx=W/rect.width, sy=H/rect.height;
+ const box=el=>{const r=el.getBoundingClientRect();return{x:(r.left-rect.left)*sx,y:(r.top-rect.top)*sy,w:r.width*sx,h:r.height*sy};};
+ const rgb=v=>{const m=String(v).match(/[\\d.]+/g);return m&&m.length>=3?m.slice(0,3).map(Number):[36,63,73];};
+ const border=document.querySelector('.cert-border'),inner=document.querySelector('.cert-inner');
+ const borderCss=getComputedStyle(border),innerCss=getComputedStyle(inner);
+ const drawBorder=(el,css)=>{
+  if(css.display==='none')return;
+  const b=box(el),c=rgb(css.borderTopColor),width=Math.max(.2,(parseFloat(css.borderTopWidth)||1)*sx);
+  pdf.setDrawColor(...c);pdf.setLineWidth(width);
+  const style=css.borderTopStyle;
+  if(style==='double'){pdf.setLineWidth(width/3);pdf.rect(b.x,b.y,b.w,b.h,'S');pdf.rect(b.x+width,b.y+width,b.w-2*width,b.h-2*width,'S');}
+  else if(style==='ridge'||style==='groove'){pdf.setLineWidth(width);pdf.rect(b.x,b.y,b.w,b.h,'S');pdf.setDrawColor(255,255,255);pdf.setLineWidth(width*.35);pdf.line(b.x,b.y,b.x+b.w,b.y);pdf.line(b.x,b.y,b.x,b.y+b.h);}
+  else if(style!=='none')pdf.rect(b.x,b.y,b.w,b.h,'S');
+ };
+ // Latar dan bingkai dasar digambar langsung sebagai objek PDF vektor.
+ const bg=rgb(getComputedStyle(certificate).backgroundColor);
+ pdf.setFillColor(...bg);pdf.rect(0,0,W,H,'F');
+ drawBorder(border,borderCss);drawBorder(inner,innerCss);
+ // Ornamen sudut untuk model ornate juga berupa teks vektor.
+ if(certificate.classList.contains('border-ornate')){
+  pdf.setTextColor(146,116,58);pdf.setFont('times','bold');pdf.setFontSize(18);
+  pdf.text('✦',W*.035,H*.075);pdf.text('✦',W*.965,H*.94,{align:'right'});
  }
+ // Hanya dekorasi bingkai gambar khusus yang masih menggunakan sumber gambar;
+ // seluruh teks utama tidak lagi dirasterisasi.
+ if(certificate.classList.contains('border-ornamen-merah-emas')||certificate.classList.contains('border-ornamen-merah-detail')){
+  const c=await html2canvas(border,{scale:4,backgroundColor:null,useCORS:true,allowTaint:false,logging:false});
+  const b=box(border);pdf.addImage(c.toDataURL('image/png'),'PNG',b.x,b.y,b.w,b.h,undefined,'FAST');c.width=1;c.height=1;
+ }
+ const addImage=(data,format,b)=>{
+  if(!data||!b.w||!b.h)return;
+  try{pdf.addImage(data,format,b.x,b.y,b.w,b.h,undefined,'FAST');}
+  catch(e){console.warn('Gambar tidak dapat dimasukkan ke PDF:',e);}
+ };
+ const logo=$('logoPreview');
+ if(logo&&logo.style.display!=='none'&&logo.src){
+  const b=box(document.querySelector('.logo-slot'));
+  const fmt=/^data:image\\/png/i.test(logo.src)?'PNG':(/^data:image\\/webp/i.test(logo.src)?'WEBP':'JPEG');
+  addImage(logo.src,fmt,b);
+ }
+ const qr=$('qrSignature'),qrCanvas=qr.querySelector('canvas'),qrImg=qr.querySelector('img'),qb=box(qr);
+ if(qrCanvas)addImage(qrCanvas.toDataURL('image/png'),'PNG',qb);
+ else if(qrImg)addImage(qrImg.src,'PNG',qb);
+ // Elemen teks berdasarkan ID HTML yang benar-benar ada pada template.
+ const textIds=['pKodeVerifikasi','pNomor','pJenis','pNama','pKeterangan','pTanggal','pJabatan','pKepala','pNiy'];
+ const addText=el=>{
+  const b=box(el),cs=getComputedStyle(el);
+  const raw=(el.innerText||el.textContent||'').replace(/\\r/g,'').trim();
+  if(!raw||b.w<=0||b.h<=0)return;
+  const family=/serif/i.test(cs.fontFamily)?'times':'helvetica';
+  const weight=(parseInt(cs.fontWeight,10)>=600||cs.fontWeight==='bold')?'bold':'normal';
+  const style=cs.fontStyle==='italic'?(weight==='bold'?'bolditalic':'italic'):weight;
+  const px=parseFloat(cs.fontSize)||16,pt=Math.max(4,px*sx*72/25.4);
+  pdf.setFont(family,style);pdf.setFontSize(pt);pdf.setTextColor(...rgb(cs.color));
+  const align=cs.textAlign==='left'?'left':cs.textAlign==='right'?'right':'center';
+  const x=align==='left'?b.x:(align==='right'?b.x+b.w:b.x+b.w/2);
+  const lines=pdf.splitTextToSize(raw,b.w);
+  const lineHeight=pt*(parseFloat(cs.lineHeight)/px||1.15);
+  const totalH=lines.length*lineHeight;
+  let y=b.y+Math.min(b.h,Math.max(lineHeight*.82,(b.h-totalH)/2+lineHeight*.82));
+  pdf.text(lines,x,y,{align,lineHeightFactor:1.15,maxWidth:b.w});
+  if(el.id==='pNama'&&cs.textDecorationLine.includes('underline')){
+   const tw=pdf.getTextWidth(lines[0]||'');pdf.setDrawColor(...rgb(cs.color));pdf.setLineWidth(.25);
+   pdf.line(x-tw/2,y+1,x+tw/2,y+1);
+  }
+ };
+ textIds.forEach(id=>{const el=$(id);if(el)addText(el);});
+ // Label di dalam dua bidang nomor/verifikasi ikut dicetak sebagai teks vektor.
+ ['.cert-verification-code','.cert-number'].forEach(sel=>{
+  const el=certificate.querySelector(sel);if(!el)return;
+  const span=el.querySelector('span');if(!span)return;
+  const label=el.firstChild&&el.firstChild.nodeType===3?el.firstChild.textContent.trim():'';
+  if(!label)return;
+  const b=box(el),cs=getComputedStyle(el);pdf.setFont('helvetica','bold');
+  pdf.setFontSize(Math.max(4,(parseFloat(cs.fontSize)||15)*sx*72/25.4));pdf.setTextColor(...rgb(cs.color));
+  pdf.text(label,sel.includes('verification')?b.x:b.x+b.w,b.y+3.2,{align:sel.includes('verification')?'left':'right'});
+ });
+ return pdf;
 }
 function toBase64(pdf){
  const bytes=new Uint8Array(pdf.output('arraybuffer'));let bin='';
