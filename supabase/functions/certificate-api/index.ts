@@ -348,7 +348,7 @@ async function prepareVerification(data: Record<string, unknown>) {
   const { data: usedCodes, error: codeError } = await supabase
     .from("certificates")
     .select("verification_code")
-    .neq("verification_status", "REVOKED")
+    .neq("verification_status", "DICABUT")
     .like("verification_code", `QDW%${verificationYear}`);
 
   if (codeError) throw new Error(codeError.message);
@@ -478,7 +478,7 @@ async function getCertificateHistory() {
   const { data, error } = await supabase
     .from("certificates")
      .select("id,created_at,recipient_name,certificate_type,certificate_number,verification_code,verification_status,pdf_url,verification_token")
-    .neq("verification_status", "REVOKED")
+    .neq("verification_status", "DICABUT")
     .order("created_at", { ascending: false });
 
   if (error) throw new Error(error.message);
@@ -515,7 +515,7 @@ async function deleteCertificateHistory(token: string) {
 
   const { error: deleteError } = await supabase
     .from("certificates")
-    .update({ verification_status: "REVOKED" })
+    .update({ verification_status: "DICABUT" })
     .eq("id", record.id);
 
   if (deleteError) throw new Error(deleteError.message);
@@ -541,8 +541,8 @@ async function clearCertificateHistory() {
 
   const { error: deleteError } = await supabase
     .from("certificates")
-    .update({ verification_status: "REVOKED" })
-    .neq("verification_status", "REVOKED");
+    .update({ verification_status: "DICABUT" })
+    .neq("verification_status", "DICABUT");
 
   if (deleteError) throw new Error(deleteError.message);
   return { success: true };
