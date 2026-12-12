@@ -217,16 +217,32 @@ async function createPDF(){
  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
  const certificate=$('certificate');
  const previewBackground=certificate.style.backgroundColor;
+ const [paperWidth,paperHeight]=paperDimensions();
  let canvas;
  try{
   certificate.style.backgroundColor='#fff';
-  canvas=await html2canvas(certificate,{scale:3,backgroundColor:'#fff',useCORS:true,allowTaint:false,logging:false});
+  const rect=certificate.getBoundingClientRect();
+  if(!rect.width||!rect.height)throw new Error('Pratinjau piagam belum siap. Silakan tunggu sebentar lalu coba lagi.');
+  // Render berdasarkan ukuran fisik kertas pada 300 DPI, bukan ukuran pratinjau layar.
+  const targetWidth=Math.round(paperWidth/25.4*300);
+  const scale=targetWidth/rect.width;
+  canvas=await html2canvas(certificate,{
+   scale,
+   backgroundColor:'#fff',
+   useCORS:true,
+   allowTaint:false,
+   logging:false,
+   imageTimeout:15000
+  });
  }finally{
   certificate.style.backgroundColor=previewBackground;
  }
- const [paperWidth,paperHeight]=paperDimensions();
- const pdf=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[paperWidth,paperHeight]});
- pdf.addImage(canvas.toDataURL('image/jpeg',.95),'JPEG',0,0,paperWidth,paperHeight);return pdf;
+ const pdf=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[paperWidth,paperHeight],compress:true});
+ // PNG menjaga ketajaman teks, garis bingkai, lambang, dan QR Code tanpa artefak JPEG.
+ pdf.addImage(canvas.toDataURL('image/png'),'PNG',0,0,paperWidth,paperHeight,undefined,'FAST');
+ canvas.width=1;
+ canvas.height=1;
+ return pdf;
 }
 function toBase64(pdf){
  const bytes=new Uint8Array(pdf.output('arraybuffer'));let bin='';
