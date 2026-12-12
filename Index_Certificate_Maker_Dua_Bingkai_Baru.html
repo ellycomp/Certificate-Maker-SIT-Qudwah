@@ -149,7 +149,7 @@ function setPaperSize(){const [w,h]=paperDimensions();$('certificate').style.asp
 function setMargins(){const [w,h]=paperDimensions();const top=Math.max(0,Math.min(4,Number(val('marginTop'))||0))*10;const right=Math.max(0,Math.min(4,Number(val('marginRight'))||0))*10;const bottom=Math.max(0,Math.min(4,Number(val('marginBottom'))||0))*10;const left=Math.max(0,Math.min(4,Number(val('marginLeft'))||0))*10;const pct=(n,total)=>(n/total*100).toFixed(3)+'%';document.querySelector('.cert-body').style.padding=pct(top,h)+' '+pct(right,w)+' calc('+pct(bottom,h)+' + 25%) '+pct(left,w);const sign=document.querySelector('.cert-signature-block');sign.style.left=pct(left,w);sign.style.right=pct(right,w);sign.style.bottom=pct(bottom,h);autosave();}
 function loadImage(file,callback){
  if(!file)return;if(!file.type.startsWith('image/')){alert('File harus berupa gambar.');return;}
- if(file.size>2*1024*1024){alert('Ukuran gambar maksimal 2 MB.');return;}
+ if(file.size>10*1024*1024){alert('Ukuran gambar maksimal 10 MB.');return;}
  const r=new FileReader();r.onload=e=>callback(e.target.result);r.onerror=()=>alert('Gagal membaca gambar.');r.readAsDataURL(file);
 }
 async function cropLogoWhitespace(data){
