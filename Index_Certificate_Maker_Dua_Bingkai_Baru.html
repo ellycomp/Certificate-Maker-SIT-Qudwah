@@ -72,6 +72,10 @@
 <div><label>Ukuran Lambang</label><input type="range" id="logoSize" min="30" max="150" value="72"><span id="logoValue" class="range-value">72 px</span></div>
 <div><label>Posisi Lambang</label><select id="logoPosition"><option value="center">Tengah</option><option value="left">Kiri</option><option value="right">Kanan</option></select></div>
 <div><label>Warna Bingkai</label><input type="color" id="borderColor" value="#99945f"></div>
+<div><label>Jenis Latar Piagam</label><select id="backgroundType"><option value="solid">Warna Solid</option><option value="gradient">Gradasi</option></select></div>
+<div><label>Warna Latar 1</label><input type="color" id="backgroundColor1" value="#ffffff"></div>
+<div id="backgroundColor2Wrap" style="display:none"><label>Warna Latar 2</label><input type="color" id="backgroundColor2" value="#e8eef0"></div>
+<div id="backgroundDirectionWrap" style="display:none"><label>Arah Gradasi</label><select id="backgroundDirection"><option value="to right">Mendatar</option><option value="to bottom">Vertikal</option><option value="135deg">Diagonal</option></select></div>
 <div><label>Ketebalan Bingkai</label><input type="range" id="borderThickness" min="1" max="15" value="8"></div>
 <div><label>Ukuran Tulisan Judul (Piagam / Sertifikat / Sertifikat Pelatihan)</label><input type="range" id="titleSize" min="20" max="65" value="32"><span id="titleValue" class="range-value">32 px</span></div>
 <div><label>Ukuran Nama Penerima</label><input type="range" id="recipientSize" min="20" max="70" value="38"><span id="recipientValue" class="range-value">38 px</span></div>
@@ -100,7 +104,7 @@ const DESIGN_KEY='CERTIFICATE_MAKER_DESIGN_V3';
 function autosave(){
  if(restoreMode)return;clearTimeout(saveTimer);
  saveTimer=setTimeout(()=>{try{
-  const ids=['jenis','unit','nomor','nama','keterangan','tanggal','jabatan','kepala','niy','borderStyle','fontStyle','metaSize','detailSize','logoSize','logoPosition','borderColor','borderThickness','titleSize','recipientSize','descriptionDateGap','dateSignerGap','recipientColor','qrSize','paperSize','marginTop','marginRight','marginBottom','marginLeft'];
+  const ids=['jenis','unit','nomor','nama','keterangan','tanggal','jabatan','kepala','niy','borderStyle','fontStyle','metaSize','detailSize','logoSize','logoPosition','borderColor','borderThickness','titleSize','recipientSize','descriptionDateGap','dateSignerGap','recipientColor','backgroundType','backgroundColor1','backgroundColor2','backgroundDirection','qrSize','paperSize','marginTop','marginRight','marginBottom','marginLeft'];
   const fields={};ids.forEach(id=>fields[id]=val(id));
   localStorage.setItem(DESIGN_KEY,JSON.stringify({fields,logo:logoData,signature:signatureData,marginUnit:'cm'}));
   $('autosaveStatus').textContent='✓ Desain tersimpan otomatis.';
@@ -137,6 +141,13 @@ function applyDistanceSettings(){
 function styleText(id,target){$(target).style.fontSize=val(id)+'px';$(id+'Value').textContent=val(id)+' px';}
 function setLogoSize(v){const slot=document.querySelector('.logo-slot');const img=$('logoPreview');slot.style.width=v+'px';slot.style.height=v+'px';img.style.width=v+'px';img.style.height=v+'px';$('logoValue').textContent=v+' px';}
 function setLogoPosition(v){const e=document.querySelector('.logo-slot');e.style.marginLeft=v==='left'?'0':'auto';e.style.marginRight=v==='right'?'0':'auto';}
+function setCertificateBackground(){
+ const type=val('backgroundType'),c=$('certificate'),c1=val('backgroundColor1'),c2=val('backgroundColor2'),dir=val('backgroundDirection');
+ c.style.background=type==='gradient'?('linear-gradient('+dir+','+c1+','+c2+')'):c1;
+ $('backgroundColor2Wrap').style.display=type==='gradient'?'block':'none';
+ $('backgroundDirectionWrap').style.display=type==='gradient'?'block':'none';
+ autosave();
+}
 function setFrame(){
  const c=$('certificate'),model=val('borderStyle');c.className='border-'+model;
  document.querySelector('.cert-border').style.borderColor=val('borderColor');
@@ -264,8 +275,19 @@ async function createPDF(quality){
   else if(style!=='none')pdf.rect(b.x,b.y,b.w,b.h,'S');
  };
  // Latar dan bingkai dasar digambar langsung sebagai objek PDF vektor.
- const bg=rgb(getComputedStyle(certificate).backgroundColor);
- pdf.setFillColor(...bg);pdf.rect(0,0,W,H,'F');
+ const bgType=val('backgroundType')||'solid',bg1=val('backgroundColor1')||'#ffffff',bg2=val('backgroundColor2')||'#e8eef0';
+ const hexRgb=h=>{const m=String(h).replace('#','').match(/.{2}/g)||['ff','ff','ff'];return m.slice(0,3).map(v=>parseInt(v,16));};
+ const c1=hexRgb(bg1),c2=hexRgb(bg2);
+ if(bgType==='gradient'){
+  const vertical=val('backgroundDirection')==='to bottom';
+  const count=160;
+  for(let i=0;i<count;i++){
+   const t=i/(count-1),c=c1.map((v,k)=>Math.round(v+(c2[k]-v)*t));
+   pdf.setFillColor(...c);
+   if(vertical)pdf.rect(0,H*i/count,W,H/count+0.15,'F');
+   else pdf.rect(W*i/count,0,W/count+0.15,H,'F');
+  }
+ }else{pdf.setFillColor(...c1);pdf.rect(0,0,W,H,'F');}
  drawBorder(border,borderCss);drawBorder(inner,innerCss);
  // Ornamen sudut untuk model ornate juga berupa teks vektor.
  if(certificate.classList.contains('border-ornate')){
@@ -384,7 +406,7 @@ async function restore(){
   if(d.logo){logoData=d.logo;$('logoPreview').src=d.logo;$('logoPreview').style.display='block';$('logoPlaceholder').style.display='none';}
   if(d.signature){signatureData=d.signature;signatureHash=await hashSignature(d.signature);signatureReady=true;$('signatureStatus').textContent='Tanda tangan dipulihkan; hash dihitung ulang.';}
   updatePreview();$('certificate').style.setProperty('--certificate-font','"'+val('fontStyle')+'"');
-  setFrame();setLogoSize(val('logoSize'));setLogoPosition(val('logoPosition'));setQRSize(val('qrSize'));setPaperSize();setMargins();applyUnifiedSizes();applyDistanceSettings();
+  setFrame();setCertificateBackground();setLogoSize(val('logoSize'));setLogoPosition(val('logoPosition'));setQRSize(val('qrSize'));setPaperSize();setMargins();applyUnifiedSizes();applyDistanceSettings();
   if(d.fields&&!d.fields.metaSize)$('metaSize').value=Math.round(((Number(d.fields.dateSize)||15)+(Number(d.fields.positionSize)||15))/2);
   if(d.fields&&!d.fields.detailSize)$('detailSize').value=Math.round(((Number(d.fields.dateSize)||17)+(Number(d.fields.positionSize)||17)+(Number(d.fields.signerSize)||17)+(Number(d.fields.niySize)||17))/5);
   applyUnifiedSizes(); 
@@ -433,7 +455,9 @@ document.addEventListener('DOMContentLoaded',async()=>{
   if(id==='recipientSize'){document.querySelector('.recipient').style.fontSize=val(id)+'px';$('recipientValue').textContent=val(id)+' px';}
   if(id==='logoSize')setLogoSize(val(id));if(id==='borderThickness')setFrame();if(id==='qrSize')setQRSize(val(id));autosave();
  }));
- ['borderStyle','borderColor'].forEach(id=>$(id).addEventListener(id==='borderStyle'?'change':'input',()=>{setFrame();autosave();}));
+ ['backgroundType','backgroundColor1','backgroundColor2','backgroundDirection'].forEach(id=>$(id).addEventListener('input',setCertificateBackground));
+  $('backgroundType').addEventListener('change',setCertificateBackground);
+  ['borderStyle','borderColor'].forEach(id=>$(id).addEventListener(id==='borderStyle'?'change':'input',()=>{setFrame();autosave();}));
  $('fontStyle').addEventListener('change',()=>{$('certificate').style.setProperty('--certificate-font','"'+val('fontStyle')+'"');autosave();});
  $('paperSize').addEventListener('change',setPaperSize);
  $('logoPosition').addEventListener('change',()=>{setLogoPosition(val('logoPosition'));autosave();});
