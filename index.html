@@ -182,7 +182,7 @@ a:hover{text-decoration:underline}
 /* Lambang mempertahankan rasio asli; QR lebih ringkas dan bersih */
 .logo-slot{overflow:visible;flex-shrink:0}
 #logoPreview{width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;flex-shrink:0}
-#qrSignature{box-sizing:content-box;padding:3px;background:#fff;border:1px solid #d9e6dc;border-radius:5px;box-shadow:0 1px 4px #173b451c;flex:0 0 auto;overflow:hidden}
+#qrSignature{box-sizing:content-box;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;flex:0 0 auto;overflow:visible}
 #qrSignature img,#qrSignature canvas{display:block;image-rendering:pixelated;border-radius:1px}
 </style></head><body>
 <div id="adminLoginOverlay" style="display:none;position:fixed;inset:0;background:#102f36eF;z-index:99999;align-items:center;justify-content:center;padding:20px"><div style="background:#fff;padding:25px;border-radius:12px;width:min(100%,380px);box-shadow:0 10px 40px #0004"><h2 style="color:#173b45;margin-top:0">Login Administrator</h2><label for="adminEmail">Email</label><input id="adminEmail" type="email" autocomplete="username" placeholder="Email administrator"><label for="adminPassword">Kata sandi</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Kata sandi"><button class="btn" type="button" onclick="loginAdmin()">MASUK</button><div id="adminLoginStatus" class="status"></div></div></div>
