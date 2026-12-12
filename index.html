@@ -370,7 +370,7 @@ async function createQR(){
  if(!window.QRCode)throw new Error('Pustaka QR-Code gagal dimuat.');
  const v=await serverCall('prepareVerification',certificateData());
  if(!v||!v.token||!v.verifyUrl)throw new Error('Token atau alamat verifikasi tidak diterima.');
- currentVerification=v;$('pKodeVerifikasi').textContent=String(v.token).toUpperCase();if(v.number){$('nomor').value=v.number;updatePreview();}$('qrSignature').innerHTML='';
+ currentVerification=v;$('pKodeVerifikasi').textContent=String(v.verificationCode||v.token).toUpperCase();if(v.number){$('nomor').value=v.number;updatePreview();}$('qrSignature').innerHTML='';
  new QRCode($('qrSignature'),{text:v.verifyUrl,width:300,height:300,colorDark:'#174b45',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.L});
  setQRSize(val('qrSize')||48);await new Promise(r=>setTimeout(r,500));return v;
 }
