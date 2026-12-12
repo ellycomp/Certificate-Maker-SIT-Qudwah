@@ -354,7 +354,7 @@ async function prepareVerification(data: Record<string, unknown>) {
 
   const usedSequences = new Set<number>();
   for (const row of usedCodes || []) {
-    const match = String(row.verification_token || "").match(/^QDW(\\d+)\\d{4}$/);
+    const match = String(row.verification_token || "").match(/^QDW(\d+)\d{4}$/);
     if (match) usedSequences.add(Number(match[1]));
   }
   let codeSequence = 1;
