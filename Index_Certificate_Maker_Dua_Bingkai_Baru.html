@@ -238,7 +238,7 @@ async function createQR(){
  const v=await serverCall('prepareVerification',certificateData());
  if(!v||!v.token||!v.verifyUrl)throw new Error('Token atau alamat verifikasi tidak diterima.');
  currentVerification=v;$('pKodeVerifikasi').textContent=String(v.token).toUpperCase();if(v.number){$('nomor').value=v.number;updatePreview();}$('qrSignature').innerHTML='';
- new QRCode($('qrSignature'),{text:v.verifyUrl,width:300,height:300,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});
+ new QRCode($('qrSignature'),{text:v.verifyUrl,width:900,height:900,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});
  setQRSize(val('qrSize')||48);await new Promise(r=>setTimeout(r,500));return v;
 }
 async function createPDF(){
