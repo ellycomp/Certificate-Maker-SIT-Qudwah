@@ -238,7 +238,7 @@ async function createQR(){
  const v=await serverCall('prepareVerification',certificateData());
  if(!v||!v.token||!v.verifyUrl)throw new Error('Token atau alamat verifikasi tidak diterima.');
  currentVerification=v;$('pKodeVerifikasi').textContent=String(v.token).toUpperCase();if(v.number){$('nomor').value=v.number;updatePreview();}$('qrSignature').innerHTML='';
- new QRCode($('qrSignature'),{text:v.verifyUrl,width:900,height:900,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.M});
+ new QRCode($('qrSignature'),{text:v.verifyUrl,width:1800,height:1800,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.H});
  setQRSize(val('qrSize')||48);await new Promise(r=>setTimeout(r,500));return v;
 }
 async function createPDF(){
@@ -275,7 +275,7 @@ async function createPDF(){
  // Hanya dekorasi bingkai gambar khusus yang masih menggunakan sumber gambar;
  // seluruh teks utama tidak lagi dirasterisasi.
  if(certificate.classList.contains('border-ornamen-merah-emas')||certificate.classList.contains('border-ornamen-merah-detail')){
-  const c=await html2canvas(border,{scale:4,backgroundColor:null,useCORS:true,allowTaint:false,logging:false});
+  const c=await html2canvas(border,{scale:6,backgroundColor:null,useCORS:true,allowTaint:false,logging:false});
   const b=box(border);pdf.addImage(c.toDataURL('image/png'),'PNG',b.x,b.y,b.w,b.h,undefined,'FAST');c.width=1;c.height=1;
  }
  const addImage=(data,format,b)=>{
