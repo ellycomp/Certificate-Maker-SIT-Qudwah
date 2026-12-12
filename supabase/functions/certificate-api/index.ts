@@ -344,7 +344,22 @@ async function prepareVerification(data: Record<string, unknown>) {
   validateHash(signatureHash);
 
   const certificateNumber = await nextCertificateNumber(unit);
-  const token = crypto.randomUUID().replace(/-/g, "");
+  const verificationYear = new Date().getFullYear();
+  const { data: usedCodes, error: codeError } = await supabase
+    .from("certificates")
+    .select("verification_token")
+    .ilike("verification_token", `QDW%${verificationYear}`);
+
+  if (codeError) throw new Error(codeError.message);
+
+  const usedSequences = new Set<number>();
+  for (const row of usedCodes || []) {
+    const match = String(row.verification_token || "").match(/^QDW(\\d+)\\d{4}$/);
+    if (match) usedSequences.add(Number(match[1]));
+  }
+  let codeSequence = 1;
+  while (usedSequences.has(codeSequence)) codeSequence++;
+  const token = `QDW${String(codeSequence).padStart(3, "0")}${verificationYear}`;
   const verificationUrl = `https://ellycomp.github.io/Certificate-Maker-SIT-Qudwah/verify.html?t=${encodeURIComponent(token)}`;
 
   const { data: inserted, error } = await supabase
