@@ -36,160 +36,12 @@
 #certificate.border-ornamen-merah-detail .cert-inner {
   display:none!important;
 }
-
-/* ===== Modern Qudwah interface refresh ===== */
-:root{--ink:#163b3a;--ink2:#245b55;--gold:#b99552;--paper:#fff;--muted:#647575;--line:#e2eae6;--bg:#f3f7f4;--soft:#edf4ef;--shadow:0 12px 34px rgba(18,55,49,.08)}
-html{scroll-behavior:smooth}
-body{font-family:'Poppins',Arial,sans-serif;background:radial-gradient(circle at 12% 0%,#e5f0e9 0,transparent 28%),linear-gradient(180deg,#f5f8f5,#edf3ef);color:#243b39}
-header{position:relative;background:linear-gradient(115deg,#123c39,#1d5a50 68%,#987a42);padding:25px clamp(18px,4vw,58px);font-size:24px;letter-spacing:.3px;box-shadow:0 5px 24px #173b4526}
-header:after{content:"SIT QUDWAH  •  SISTEM PENERBITAN DIGITAL";display:block;margin-top:8px;font-size:10px;letter-spacing:2px;font-weight:600;color:#e8d9b4}
-.layout{max-width:1500px;margin:24px auto 60px;padding:0 clamp(12px,2.2vw,30px);display:grid;grid-template-columns:minmax(320px,.86fr) minmax(0,1.4fr);gap:20px;align-items:start}
-.panel{background:rgba(255,255,255,.96);padding:clamp(17px,2vw,26px);border:1px solid rgba(220,232,224,.95);border-radius:18px;box-shadow:var(--shadow);min-width:0}
-.data-panel{grid-column:1;grid-row:1/span 2}
-.preview-panel{grid-column:2;grid-row:1;position:sticky;top:16px}
-.settings-panel{grid-column:2;grid-row:2}
-.history-panel{grid-column:1/-1}
-h3{color:var(--ink);font-size:15px;letter-spacing:.7px;margin:0 0 17px;padding-bottom:12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
-h3:before{content:"";width:5px;height:19px;border-radius:5px;background:linear-gradient(var(--gold),#d8c18c);display:inline-block}
-label{color:#35534e;font-size:12px;font-weight:600;margin-top:15px}
-input,textarea,select{font:inherit;font-size:13px;color:#263d39;background:#fbfdfb;border:1px solid #d9e4dd;border-radius:10px;padding:11px 12px;margin-top:6px;transition:border-color .2s,box-shadow .2s}
-input:focus,textarea:focus,select:focus{outline:none;border-color:#5b9382;box-shadow:0 0 0 3px #5b93821c;background:#fff}
-input[type=file]{font-size:12px;padding:9px}
-input[type=range]{accent-color:var(--ink2);padding:0}
-input[type=color]{height:43px;padding:4px}
-textarea{min-height:94px;line-height:1.55}
-button{font:inherit;font-size:12px;letter-spacing:.35px;padding:13px 15px;border-radius:10px;margin-top:10px;transition:transform .18s,filter .18s,box-shadow .18s}
-button:hover{filter:brightness(1.06);transform:translateY(-1px);box-shadow:0 5px 14px #173b4520}
-button:active{transform:translateY(0)}
-.btn{background:linear-gradient(120deg,#174b45,#286d5e);color:#fff}
-.btn2{background:linear-gradient(120deg,#9a793d,#c2a35e);color:#fff}
-.btn-danger{background:#a94444;color:#fff}
-.status{font-size:12px;color:#526762;line-height:1.65;overflow-wrap:anywhere}
-.autosave-status{font-size:11px;color:#32805b;background:#eff8f1;border-radius:8px;padding:8px 10px}
-.data-panel hr,.settings-panel hr{border:0;border-top:1px solid var(--line);margin:22px 0}
-.data-panel .btn,.data-panel .btn2,.data-panel .btn-danger{min-height:44px}
-#certificate{width:96%;max-width:920px;background:#fff;box-shadow:0 8px 28px #263d3920;border-radius:5px}
-.preview-panel h3{margin-bottom:18px}
-.settings-grid{gap:12px 20px}
-.settings-grid>div{background:#f8fbf8;border:1px solid #e8efe9;border-radius:12px;padding:10px 12px}
-.settings-grid label{margin-top:0}
-.margin-grid{gap:10px}
-.margin-grid>div{background:#f8fbf8;border:1px solid #e8efe9;border-radius:12px;padding:10px}
-.range-value{color:#71827b;font-size:11px}
-.history-table-wrap{border:1px solid var(--line);border-radius:12px}
-.history-table{font-size:12px}
-.history-table th{background:#edf4ef;color:var(--ink);font-weight:700}
-.history-table td{color:#405650}
-.history-table .mini-btn{font-size:10px;border-radius:7px}
-#adminLoginOverlay>div{border:1px solid #e6eee8!important;border-radius:18px!important}
-#adminLoginOverlay h2{font-family:'Poppins',sans-serif}
-#logoutAdminButton{border-radius:0 0 0 12px!important;box-shadow:0 4px 14px #0002}
-a{color:#226b5b;font-weight:600;text-decoration:none}
-a:hover{text-decoration:underline}
-@media(max-width:900px){
- .layout{grid-template-columns:minmax(0,1fr);margin:14px auto 36px;gap:14px}
- .data-panel,.preview-panel,.settings-panel,.history-panel{grid-column:1;grid-row:auto}
- .preview-panel{position:static}
- #certificate{width:100%}
- .settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:560px){
- header{padding:20px 17px;font-size:20px}
- header:after{font-size:8px;letter-spacing:1.4px}
- .panel{padding:16px;border-radius:14px}
- .settings-grid{grid-template-columns:1fr}
- .data-panel .btn,.data-panel .btn2,.data-panel .btn-danger{width:100%}
- #certificate{width:100%}
- .history-table{min-width:680px}
-}
-
-
-/* ===== Layout refinement: compact preview, wider design controls ===== */
-@media(min-width:901px){
- .layout{
-   grid-template-columns:minmax(285px,.78fr) minmax(0,1.22fr);
-   grid-template-rows:auto auto auto;
-   align-items:start;
-   gap:18px;
- }
- .data-panel{grid-column:1;grid-row:1}
- .preview-panel{grid-column:2;grid-row:1;position:static}
- .settings-panel{grid-column:1/-1;grid-row:2;width:100%}
- .history-panel{grid-column:1/-1;grid-row:3}
- #certificate{width:76%;max-width:690px;margin:0 auto}
- .preview-panel{padding:18px 20px}
- .settings-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px}
- .margin-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
- .settings-panel .settings-grid>div{padding:12px 14px}
- .settings-panel input,.settings-panel select{min-height:40px}
-}
-@media(min-width:901px) and (max-width:1150px){
- #certificate{width:88%}
- .settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:900px){
- .layout{grid-template-columns:minmax(0,1fr)}
- .data-panel,.preview-panel,.settings-panel,.history-panel{grid-column:1;grid-row:auto}
- .preview-panel{position:static}
- #certificate{width:min(88%,760px);max-width:100%;margin:0 auto}
- .settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:560px){
- #certificate{width:100%}
- .settings-grid,.margin-grid{grid-template-columns:1fr}
-}
-
-
-
-/* Pratinjau mengikuti layar saat halaman digulir */
-@media(min-width:901px){
-  .preview-panel{
-    position:sticky!important;
-    top:16px!important;
-    align-self:start;
-    z-index:20;
-  }
-}
-@media(max-width:900px){
-  .preview-panel{position:static!important}
-}
-
-/* Perbaikan susunan desktop: pengaturan mengisi ruang tepat di bawah pratinjau */
-@media(min-width:901px){
-  .layout{
-    grid-template-columns:minmax(300px,.82fr) minmax(0,1.18fr);
-    grid-template-rows:auto auto;
-    align-items:stretch;
-    column-gap:18px;
-    row-gap:16px;
-  }
-  .data-panel{grid-column:1;grid-row:1 / span 2;align-self:stretch}
-  .preview-panel{grid-column:2;grid-row:1;position:static;align-self:start}
-  .settings-panel{grid-column:2;grid-row:2;width:100%;align-self:start}
-  .history-panel{grid-column:1 / -1;grid-row:3}
-  #certificate{width:64%;max-width:520px;margin:0 auto}
-  .preview-panel{padding:15px 17px}
-  .settings-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
-  .settings-panel .settings-grid>div{padding:9px 11px}
-  .margin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(min-width:901px) and (max-width:1150px){
-  .layout{grid-template-columns:minmax(270px,.9fr) minmax(0,1.1fr)}
-  #certificate{width:72%;max-width:480px}
-  .settings-grid,.margin-grid{grid-template-columns:1fr}
-}
-
-/* Lambang mempertahankan rasio asli; QR lebih ringkas dan bersih */
-.logo-slot{overflow:visible;flex-shrink:0}
-#logoPreview{width:auto!important;height:auto!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;flex-shrink:0}
-#qrSignature{box-sizing:content-box;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;flex:0 0 auto;overflow:visible}
-#qrSignature img,#qrSignature canvas{display:block;image-rendering:pixelated;border-radius:1px}
 </style></head><body>
 <div id="adminLoginOverlay" style="display:none;position:fixed;inset:0;background:#102f36eF;z-index:99999;align-items:center;justify-content:center;padding:20px"><div style="background:#fff;padding:25px;border-radius:12px;width:min(100%,380px);box-shadow:0 10px 40px #0004"><h2 style="color:#173b45;margin-top:0">Login Administrator</h2><label for="adminEmail">Email</label><input id="adminEmail" type="email" autocomplete="username" placeholder="Email administrator"><label for="adminPassword">Kata sandi</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Kata sandi"><button class="btn" type="button" onclick="loginAdmin()">MASUK</button><div id="adminLoginStatus" class="status"></div></div></div>
 <button id="logoutAdminButton" type="button" onclick="logoutAdmin()" style="position:fixed;right:12px;top:12px;width:auto;margin:0;padding:8px 12px;z-index:1000;background:#a18e4e;color:#fff;display:none">KELUAR ADMIN</button>
-<header>CERTIFICATE MAKER<div style="font-size:12px;font-weight:normal;letter-spacing:.2px;margin-top:5px">Pembuat Piagam dan Sertifikat Digital</div></header>
+<header>CERTIFICATE MAKER<div style="font-size:12px;font-weight:normal">Pembuat Piagam dan Sertifikat Digital</div></header>
 <div class="layout">
-<section class="panel data-panel"><h3>01 &nbsp; DATA PENERBITAN</h3>
+<section class="panel data-panel"><h3>DATA PIAGAM</h3>
 <label>Jenis Dokumen</label><select id="jenis"><option>PIAGAM PENGHARGAAN</option><option>SERTIFIKAT</option><option>SERTIFIKAT PELATIHAN</option></select>
 <label>Lambang Lembaga</label><input type="file" id="logoFile" accept="image/*">
 <label>Unit Lembaga</label><select id="unit"><option value="SDITQ">SDITQ</option><option value="KBITQ">KBITQ</option></select>
@@ -202,17 +54,17 @@ a:hover{text-decoration:underline}
 <label>Nomor Induk / NIY</label><input id="niy" value="NIY. 1986201700001">
 <hr><h3>TANDA TANGAN DIGITAL</h3><label>Unggah Gambar Tanda Tangan</label><input type="file" id="signatureFile" accept="image/*">
 <p style="font-size:11px;color:#777">Gambar tanda tangan digunakan untuk membuat sidik digital SHA-256. Gambar tidak dicetak pada piagam.</p><div id="signatureStatus" class="status">Belum ada tanda tangan yang diunggah.</div>
-<button class="btn" id="downloadButton" onclick="downloadPDF()">UNDUH PDF + TERBITKAN VERIFIKASI</button><button class="btn2" id="saveButton" onclick="saveToDrive()">SIMPAN DAN TERBITKAN PIAGAM</button><button class="btn-danger" onclick="buatBaru()">BUAT BARU</button>
+<hr><h3>FORMAT & KUALITAS UNDUHAN</h3><label>Format file</label><select id="exportFormat"><option value="pdf">PDF Biasa (vektor)</option><option value="doc">Microsoft Word (.doc)</option><option value="jpg">JPG</option><option value="png">PNG</option></select><label>Kualitas unduhan</label><select id="exportQuality"><option value="normal">Biasa</option><option value="hd" selected>HD</option><option value="fullhd">Full HD</option></select><p style="font-size:11px;color:#777">Full HD menghasilkan gambar beresolusi tinggi. PDF mempertahankan teks vektor agar tetap tajam saat diperbesar.</p><button class="btn" id="downloadButton" onclick="downloadPDF()">UNDUH PIAGAM</button><button class="btn2" id="saveButton" onclick="saveToDrive()">SIMPAN PDF DAN TERBITKAN PIAGAM</button><button class="btn-danger" onclick="buatBaru()">BUAT BARU</button>
 <div id="status" class="status"></div><div id="autosaveStatus" class="autosave-status">Desain belum disimpan.</div><hr>
 <div class="status"><a id="databaseLink" target="_blank">Buka Database Google Sheets</a><br><br><a id="driveLink" target="_blank">Buka Folder Google Drive</a></div>
 </section>
-<section class="panel preview-panel"><h3>02 &nbsp; PRATINJAU DOKUMEN</h3><div id="certificate" class="border-classic"><div class="cert-border"></div><div class="cert-inner"></div><div class="cert-body">
+<section class="panel preview-panel"><h3>PRATINJAU PIAGAM</h3><div id="certificate" class="border-classic"><div class="cert-border"></div><div class="cert-inner"></div><div class="cert-body">
 <div class="cert-top-row"><div class="cert-verification-code">Kode Verifikasi: <span id="pKodeVerifikasi">-</span></div><div class="cert-number">Nomor: <span id="pNomor">-</span></div></div>
 <div class="logo-slot"><div id="logoPlaceholder">TEMPAT<br>LETAK LAMBANG</div><img id="logoPreview"></div>
 <h1 class="cert-title" id="pJenis">PIAGAM PENGHARGAAN</h1><p class="given">Diberikan kepada:</p><div class="recipient" id="pNama">Nama Penerima</div><p class="as-label">sebagai</p><p class="description" id="pKeterangan">Diberikan sebagai bentuk penghargaan atas prestasi dan dedikasi yang telah diberikan.</p>
 <div class="cert-signature-block"><p class="date" id="pTanggal">Sungai Rengit, 28 November 2026</p><p id="pJabatan">Kepala Sekolah</p><div class="signature-space"><div id="qrSignature"></div></div><p class="signer" id="pKepala">Elly Sumantri, S.Pd.</p><p class="niy" id="pNiy">NIY. 1986201700001</p></div>
 </div></div></section>
-<section class="panel settings-panel"><h3>03 &nbsp; KUSTOMISASI DESAIN</h3><div class="settings-grid">
+<section class="panel settings-panel"><h3>PENGATURAN DESAIN PIAGAM</h3><div class="settings-grid">
 <div><label>Model Bingkai</label><select id="borderStyle"><option value="none">Tanpa Bingkai</option><option value="classic">Classic Double</option><option value="artdeco">Art Deco</option><option value="guilloche">Guilloche</option><option value="diploma">Diploma Frame</option><option value="ornate">Ornate Corners</option><option value="red-classic">Ornamen Merah Klasik</option><option value="ornamen-merah-emas">Ornamen Merah Emas</option><option value="ornamen-merah-detail">Ornamen Merah Detail</option></select></div>
 <div><label>Jenis Huruf</label><select id="fontStyle"><option>Times New Roman</option><option>Arial</option><option>Georgia</option><option>Garamond</option><option>Poppins</option><option>Montserrat</option><option>Playfair Display</option></select></div>
 <div><label>Ukuran Nomor & Kode Verifikasi</label><input type="range" id="metaSize" min="8" max="24" value="15"><span id="metaSizeValue" class="range-value">15 px</span></div>
@@ -227,14 +79,14 @@ a:hover{text-decoration:underline}
 <div><label>Jarak Jabatan ke Nama Penandatangan</label><input type="range" id="dateSignerGap" min="0" max="80" step="2" value="12"><span id="dateSignerGapValue" class="range-value">12 px</span></div>
 
 <div><label>Warna Nama Penerima</label><input type="color" id="recipientColor" value="#92743a"></div>
-<div><label>Ukuran QR-Code</label><input type="range" id="qrSize" min="16" max="80" value="32"><span id="qrSizeValue" class="range-value">32 px</span></div>
+<div><label>Ukuran QR-Code</label><input type="range" id="qrSize" min="35" max="80" value="48"><span id="qrSizeValue" class="range-value">48 px</span></div>
 </div><hr><h3>UKURAN KERTAS</h3><label>Format Kertas (Landscape)</label><select id="paperSize"><option value="A4">A4 (29,7 × 21 cm)</option><option value="F4">F4 (33 × 21 cm)</option><option value="A5">A5 (21 × 14,8 cm)</option></select><hr><h3>PENGATURAN MARGIN KERTAS (cm)</h3><div class="margin-grid">
 <div><label>Margin Atas</label><input type="number" id="marginTop" min="0" max="4" step="0.1" value="1.0"></div>
 <div><label>Margin Kanan</label><input type="number" id="marginRight" min="0" max="4" step="0.1" value="1.2"></div>
 <div><label>Margin Bawah</label><input type="number" id="marginBottom" min="0" max="4" step="0.1" value="1.2"></div>
 <div><label>Margin Kiri</label><input type="number" id="marginLeft" min="0" max="4" step="0.1" value="1.2"></div>
 </div></section>
-<section class="panel history-panel"><h3>04 &nbsp; ARSIP PENERBITAN</h3><p class="status">Daftar penerbitan yang tersimpan. Menghapus riwayat juga menghapus PDF terkait dari folder Drive. Nomor yang dihapus dapat digunakan kembali oleh penerbitan berikutnya.</p>
+<section class="panel history-panel"><h3>RIWAYAT PIAGAM / SERTIFIKAT</h3><p class="status">Daftar penerbitan yang tersimpan. Menghapus riwayat juga menghapus PDF terkait dari folder Drive. Nomor yang dihapus dapat digunakan kembali oleh penerbitan berikutnya.</p>
 <button class="btn" style="max-width:220px" onclick="loadHistory()">MUAT ULANG RIWAYAT</button>
 <button class="btn-danger" style="max-width:220px;margin-left:8px" onclick="hapusSemuaRiwayat()">HAPUS SEMUA RIWAYAT</button>
 <div class="history-table-wrap"><table class="history-table"><thead><tr><th>Tanggal</th><th>Nama</th><th>Jenis</th><th>Nomor</th><th>Status</th><th>PDF</th><th>Aksi</th></tr></thead><tbody id="historyBody"><tr><td colspan="7">Memuat riwayat...</td></tr></tbody></table></div><div id="historyStatus" class="status"></div></section></div>
@@ -265,28 +117,14 @@ function updatePreview(){
  Object.keys(pairs).forEach(id=>$(id).textContent=val(pairs[id])|| (id==='pNama'?'Nama Penerima':''));
  autosave();
 }
-function paperScale(){
- const [w]=paperDimensions();
- const previewWidth=$('certificate').getBoundingClientRect().width;
- const referenceWidth=w/25.4*96;
- return Math.max(.1,previewWidth/referenceWidth);
-}
 function applyUnifiedSizes(){
- const scale=paperScale();
- const meta=(Number(val('metaSize'))*scale)+'px';
+ const meta=val('metaSize')+'px';
  document.querySelector('.cert-number').style.fontSize=meta;
  document.querySelector('.cert-verification-code').style.fontSize=meta;
- $('metaSizeValue').textContent=val('metaSize')+' px (skala cetak)';
- const detail=(Number(val('detailSize'))*scale)+'px';
- ['#pTanggal','#pJabatan','#pKepala','#pNiy','.description','.given','.as-label'].forEach(sel=>document.querySelector(sel).style.fontSize=detail);
- $('detailSizeValue').textContent=val('detailSize')+' px (skala cetak)';
-}
-function applyScaledHeadingSizes(){
- const scale=paperScale();
- document.querySelector('.cert-title').style.fontSize=(Number(val('titleSize'))*scale)+'px';
- document.querySelector('.recipient').style.fontSize=(Number(val('recipientSize'))*scale)+'px';
- $('titleValue').textContent=val('titleSize')+' px (skala cetak)';
- $('recipientValue').textContent=val('recipientSize')+' px (skala cetak)';
+ $('metaSizeValue').textContent=val('metaSize')+' px';
+ const detail=val('detailSize')+'px';
+ ['#pTanggal','#pJabatan','#pKepala','#pNiy','.description'].forEach(sel=>document.querySelector(sel).style.fontSize=detail);
+ $('detailSizeValue').textContent=val('detailSize')+' px';
 }
 function applyDistanceSettings(){
  const a=Number(val('descriptionDateGap')||0);
@@ -297,7 +135,7 @@ function applyDistanceSettings(){
  $('dateSignerGapValue').textContent=b+' px';
 }
 function styleText(id,target){$(target).style.fontSize=val(id)+'px';$(id+'Value').textContent=val(id)+' px';}
-function setLogoSize(v){const slot=document.querySelector('.logo-slot');const img=$('logoPreview');slot.style.width=v+'px';slot.style.height=v+'px';slot.style.flex='0 0 auto';img.style.width='auto';img.style.height='auto';img.style.maxWidth='100%';img.style.maxHeight='100%';img.style.objectFit='contain';$('logoValue').textContent=v+' px';}
+function setLogoSize(v){const slot=document.querySelector('.logo-slot');const img=$('logoPreview');slot.style.width=v+'px';slot.style.height=v+'px';img.style.width=v+'px';img.style.height=v+'px';$('logoValue').textContent=v+' px';}
 function setLogoPosition(v){const e=document.querySelector('.logo-slot');e.style.marginLeft=v==='left'?'0':'auto';e.style.marginRight=v==='right'?'0':'auto';}
 function setFrame(){
  const c=$('certificate'),model=val('borderStyle');c.className='border-'+model;
@@ -307,15 +145,44 @@ function setFrame(){
 }
 function setQRSize(v){$('qrSignature').style.width=v+'px';$('qrSignature').style.height=v+'px';$('qrSizeValue').textContent=v+' px';}
 function paperDimensions(){const sizes={A4:[297,210],F4:[330,210],A5:[210,148]};return sizes[val('paperSize')]||sizes.A4;}
-function setPaperSize(){const [w,h]=paperDimensions();$('certificate').style.aspectRatio=w+'/'+h;setMargins();requestAnimationFrame(()=>{applyUnifiedSizes();applyScaledHeadingSizes();});}
+function setPaperSize(){const [w,h]=paperDimensions();$('certificate').style.aspectRatio=w+'/'+h;setMargins();}
 function setMargins(){const [w,h]=paperDimensions();const top=Math.max(0,Math.min(4,Number(val('marginTop'))||0))*10;const right=Math.max(0,Math.min(4,Number(val('marginRight'))||0))*10;const bottom=Math.max(0,Math.min(4,Number(val('marginBottom'))||0))*10;const left=Math.max(0,Math.min(4,Number(val('marginLeft'))||0))*10;const pct=(n,total)=>(n/total*100).toFixed(3)+'%';document.querySelector('.cert-body').style.padding=pct(top,h)+' '+pct(right,w)+' calc('+pct(bottom,h)+' + 25%) '+pct(left,w);const sign=document.querySelector('.cert-signature-block');sign.style.left=pct(left,w);sign.style.right=pct(right,w);sign.style.bottom=pct(bottom,h);autosave();}
 function loadImage(file,callback){
  if(!file)return;if(!file.type.startsWith('image/')){alert('File harus berupa gambar.');return;}
  if(file.size>2*1024*1024){alert('Ukuran gambar maksimal 2 MB.');return;}
  const r=new FileReader();r.onload=e=>callback(e.target.result);r.onerror=()=>alert('Gagal membaca gambar.');r.readAsDataURL(file);
 }
-$('logoFile').addEventListener('change',e=>loadImage(e.target.files[0],data=>{
- logoData=data;$('logoPreview').src=data;$('logoPreview').style.display='block';$('logoPlaceholder').style.display='none';autosave();
+async function cropLogoWhitespace(data){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();
+  img.onload=()=>{
+   try{
+    const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true});
+    c.width=img.naturalWidth;c.height=img.naturalHeight;ctx.drawImage(img,0,0);
+    const w=c.width,h=c.height,p=ctx.getImageData(0,0,w,h).data;
+    let x0=w,y0=h,x1=-1,y1=-1;
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+     const i=(y*w+x)*4;
+     if(p[i]<242||p[i+1]<242||p[i+2]<242){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+    }
+    if(x1<0){resolve(data);return;}
+    const pad=Math.round(Math.max(x1-x0+1,y1-y0+1)*0.025);
+    x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(w-1,x1+pad);y1=Math.min(h-1,y1+pad);
+    const out=document.createElement('canvas');out.width=x1-x0+1;out.height=y1-y0+1;
+    out.getContext('2d').drawImage(img,x0,y0,out.width,out.height,0,0,out.width,out.height);
+    resolve(out.toDataURL('image/png'));
+   }catch(err){reject(err);}
+  };
+  img.onerror=()=>reject(new Error('Logo tidak dapat diproses.'));
+  img.src=data;
+ });
+}
+$('logoFile').addEventListener('change',e=>loadImage(e.target.files[0],async data=>{
+ try{
+  logoData=await cropLogoWhitespace(data);
+  $('logoPreview').src=logoData;$('logoPreview').style.display='block';
+  $('logoPlaceholder').style.display='none';autosave();
+ }catch(err){alert('Gagal memproses logo: '+err.message);}
 }));
 $('signatureFile').addEventListener('change',e=>loadImage(e.target.files[0],async data=>{
  try{signatureData=data;signatureHash=await hashSignature(data);signatureReady=true;$('signatureStatus').textContent='Tanda tangan diproses. SHA-256 siap digunakan; gambar tidak dicetak.';$('qrSignature').innerHTML='';currentVerification=null;autosave();}
@@ -370,41 +237,140 @@ async function createQR(){
  if(!window.QRCode)throw new Error('Pustaka QR-Code gagal dimuat.');
  const v=await serverCall('prepareVerification',certificateData());
  if(!v||!v.token||!v.verifyUrl)throw new Error('Token atau alamat verifikasi tidak diterima.');
- currentVerification=v;$('pKodeVerifikasi').textContent=String(v.verificationCode||v.token).toUpperCase();if(v.number){$('nomor').value=v.number;updatePreview();}$('qrSignature').innerHTML='';
- new QRCode($('qrSignature'),{text:v.verifyUrl,width:300,height:300,colorDark:'#174b45',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.L});
+ currentVerification=v;$('pKodeVerifikasi').textContent=String(v.token).toUpperCase();if(v.number){$('nomor').value=v.number;updatePreview();}$('qrSignature').innerHTML='';
+ new QRCode($('qrSignature'),{text:v.verifyUrl,width:1800,height:1800,colorDark:'#000',colorLight:'#fff',correctLevel:QRCode.CorrectLevel.H});
  setQRSize(val('qrSize')||48);await new Promise(r=>setTimeout(r,500));return v;
 }
-async function createPDF(){
- if(!window.html2canvas||!window.jspdf)throw new Error('Pustaka PDF gagal dimuat.');
+async function createPDF(quality){
+ if(!window.jspdf)throw new Error('Pustaka PDF gagal dimuat.');
  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
  const certificate=$('certificate');
- const previewBackground=certificate.style.backgroundColor;
- let canvas;
- try{
-  certificate.style.backgroundColor='#fff';
-  canvas=await html2canvas(certificate,{scale:3,backgroundColor:'#fff',useCORS:true,allowTaint:false,logging:false});
- }finally{
-  certificate.style.backgroundColor=previewBackground;
+ const rect=certificate.getBoundingClientRect();
+ if(!rect.width||!rect.height)throw new Error('Pratinjau piagam belum siap.');
+ const [W,H]=paperDimensions();
+ const pdf=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[W,H],compress:true});
+ const sx=W/rect.width, sy=H/rect.height;
+ const box=el=>{const r=el.getBoundingClientRect();return{x:(r.left-rect.left)*sx,y:(r.top-rect.top)*sy,w:r.width*sx,h:r.height*sy};};
+ const rgb=v=>{const m=String(v).match(/[\d.]+/g);return m&&m.length>=3?m.slice(0,3).map(Number):[36,63,73];};
+ const border=document.querySelector('.cert-border'),inner=document.querySelector('.cert-inner');
+ const borderCss=getComputedStyle(border),innerCss=getComputedStyle(inner);
+ const drawBorder=(el,css)=>{
+  if(css.display==='none')return;
+  const b=box(el),c=rgb(css.borderTopColor),width=Math.max(.2,(parseFloat(css.borderTopWidth)||1)*sx);
+  pdf.setDrawColor(...c);pdf.setLineWidth(width);
+  const style=css.borderTopStyle;
+  if(style==='double'){pdf.setLineWidth(width/3);pdf.rect(b.x,b.y,b.w,b.h,'S');pdf.rect(b.x+width,b.y+width,b.w-2*width,b.h-2*width,'S');}
+  else if(style==='ridge'||style==='groove'){pdf.setLineWidth(width);pdf.rect(b.x,b.y,b.w,b.h,'S');pdf.setDrawColor(255,255,255);pdf.setLineWidth(width*.35);pdf.line(b.x,b.y,b.x+b.w,b.y);pdf.line(b.x,b.y,b.x,b.y+b.h);}
+  else if(style!=='none')pdf.rect(b.x,b.y,b.w,b.h,'S');
+ };
+ // Latar dan bingkai dasar digambar langsung sebagai objek PDF vektor.
+ const bg=rgb(getComputedStyle(certificate).backgroundColor);
+ pdf.setFillColor(...bg);pdf.rect(0,0,W,H,'F');
+ drawBorder(border,borderCss);drawBorder(inner,innerCss);
+ // Ornamen sudut untuk model ornate juga berupa teks vektor.
+ if(certificate.classList.contains('border-ornate')){
+  pdf.setTextColor(146,116,58);pdf.setFont('times','bold');pdf.setFontSize(18);
+  pdf.text('✦',W*.035,H*.075);pdf.text('✦',W*.965,H*.94,{align:'right'});
  }
- const [paperWidth,paperHeight]=paperDimensions();
- const pdf=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:[paperWidth,paperHeight]});
- pdf.addImage(canvas.toDataURL('image/jpeg',.95),'JPEG',0,0,paperWidth,paperHeight);return pdf;
+ // Hanya dekorasi bingkai gambar khusus yang masih menggunakan sumber gambar;
+ // seluruh teks utama tidak lagi dirasterisasi.
+ if(certificate.classList.contains('border-ornamen-merah-emas')||certificate.classList.contains('border-ornamen-merah-detail')){
+  const ornamentScale=quality==='normal'?2:(quality==='hd'?4:6);
+  const c=await html2canvas(border,{scale:ornamentScale,backgroundColor:null,useCORS:true,allowTaint:false,logging:false});
+  const b=box(border);pdf.addImage(c.toDataURL('image/png'),'PNG',b.x,b.y,b.w,b.h,undefined,'FAST');c.width=1;c.height=1;
+ }
+ const addImage=(data,format,b)=>{
+  if(!data||!b.w||!b.h)return;
+  try{pdf.addImage(data,format,b.x,b.y,b.w,b.h,undefined,'FAST');}
+  catch(e){console.warn('Gambar tidak dapat dimasukkan ke PDF:',e);}
+ };
+ const logo=$('logoPreview');
+ if(logo&&logo.style.display!=='none'&&logo.src){
+  const b=box(document.querySelector('.logo-slot'));
+  const fmt=/^data:image\/png/i.test(logo.src)?'PNG':(/^data:image\/webp/i.test(logo.src)?'WEBP':'JPEG');
+  addImage(logo.src,fmt,b);
+ }
+ const qr=$('qrSignature'),qrCanvas=qr.querySelector('canvas'),qrImg=qr.querySelector('img'),qb=box(qr);
+ if(qrCanvas)addImage(qrCanvas.toDataURL('image/png'),'PNG',qb);
+ else if(qrImg)addImage(qrImg.src,'PNG',qb);
+ // Elemen teks berdasarkan ID HTML yang benar-benar ada pada template.
+ const textIds=['pKodeVerifikasi','pNomor','pJenis','pNama','pKeterangan','pTanggal','pJabatan','pKepala','pNiy'];
+ const addText=el=>{
+  const b=box(el),cs=getComputedStyle(el);
+  const raw=(el.innerText||el.textContent||'').replace(/\r/g,'').trim();
+  if(!raw||b.w<=0||b.h<=0)return;
+  const family=/serif/i.test(cs.fontFamily)?'times':'helvetica';
+  const weight=(parseInt(cs.fontWeight,10)>=600||cs.fontWeight==='bold')?'bold':'normal';
+  const style=cs.fontStyle==='italic'?(weight==='bold'?'bolditalic':'italic'):weight;
+  const px=parseFloat(cs.fontSize)||16,pt=Math.max(4,px*sx*72/25.4);
+  pdf.setFont(family,style);pdf.setFontSize(pt);pdf.setTextColor(...rgb(cs.color));
+  const align=cs.textAlign==='left'?'left':cs.textAlign==='right'?'right':'center';
+  const x=align==='left'?b.x:(align==='right'?b.x+b.w:b.x+b.w/2);
+  const lines=pdf.splitTextToSize(raw,b.w);
+  const lineHeight=pt*(parseFloat(cs.lineHeight)/px||1.15);
+  const totalH=lines.length*lineHeight;
+  let y=b.y+Math.min(b.h,Math.max(lineHeight*.82,(b.h-totalH)/2+lineHeight*.82));
+  pdf.text(lines,x,y,{align,lineHeightFactor:1.15,maxWidth:b.w});
+  if(el.id==='pNama'&&cs.textDecorationLine.includes('underline')){
+   const tw=pdf.getTextWidth(lines[0]||'');pdf.setDrawColor(...rgb(cs.color));pdf.setLineWidth(.25);
+   pdf.line(x-tw/2,y+1,x+tw/2,y+1);
+  }
+ };
+ textIds.forEach(id=>{const el=$(id);if(el)addText(el);});
+ // Label di dalam dua bidang nomor/verifikasi ikut dicetak sebagai teks vektor.
+ ['.cert-verification-code','.cert-number'].forEach(sel=>{
+  const el=certificate.querySelector(sel);if(!el)return;
+  const span=el.querySelector('span');if(!span)return;
+  const label=el.firstChild&&el.firstChild.nodeType===3?el.firstChild.textContent.trim():'';
+  if(!label)return;
+  const b=box(el),cs=getComputedStyle(el);pdf.setFont('helvetica','bold');
+  pdf.setFontSize(Math.max(4,(parseFloat(cs.fontSize)||15)*sx*72/25.4));pdf.setTextColor(...rgb(cs.color));
+  pdf.text(label,sel.includes('verification')?b.x:b.x+b.w,b.y+3.2,{align:sel.includes('verification')?'left':'right'});
+ });
+ return pdf;
 }
 function toBase64(pdf){
  const bytes=new Uint8Array(pdf.output('arraybuffer'));let bin='';
  for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode.apply(null,bytes.subarray(i,Math.min(i+8192,bytes.length)));
  return btoa(bin);
 }
+function exportScale(){return val('exportQuality')==='normal'?1.25:(val('exportQuality')==='hd'?2.1:3.2);}
+async function renderCertificateCanvas(){
+ if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+ const scale=exportScale();
+ return await html2canvas($('certificate'),{scale,backgroundColor:'#ffffff',useCORS:true,allowTaint:false,logging:false,windowWidth:Math.max(document.documentElement.clientWidth,1200)});
+}
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+async function exportSelected(pdf){
+ const format=val('exportFormat'),quality=val('exportQuality'),name=(val('nama').replace(/[^\w\- ]/g,'').trim().replace(/\s+/g,'_')||'Penerima');
+ if(format==='pdf'){pdf.save('Piagam_'+name+'.pdf');return;}
+ if(format==='jpg'||format==='png'){
+  const canvas=await renderCertificateCanvas();
+  const mime=format==='jpg'?'image/jpeg':'image/png';
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,format==='jpg'?0.96:undefined));
+  if(!blob)throw new Error('Gagal membuat gambar.');
+  downloadBlob(blob,'Piagam_'+name+(quality==='fullhd'?'_FullHD':quality==='hd'?'_HD':'')+'.'+format);
+  return;
+ }
+ if(format==='doc'){
+  const canvas=await renderCertificateCanvas(),data=canvas.toDataURL('image/png');
+  const [w,h]=paperDimensions();
+  const html='<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:'+w+'mm '+h+'mm;margin:0}html,body{margin:0;padding:0}img{display:block;width:'+w+'mm;height:'+h+'mm}</style></head><body><img src="'+data+'"></body></html>';
+  downloadBlob(new Blob(['\ufeff',html],{type:'application/msword'}),'Piagam_'+name+'.doc');
+  return;
+ }
+ throw new Error('Format unduhan tidak dikenal.');
+}
 async function issue(downloadLocal){
  const button=$(downloadLocal?'downloadButton':'saveButton');button.disabled=true;$('status').textContent='Memproses piagam...';
  try{
-  const v=await createQR();$('status').textContent='Membuat PDF...';
-  const pdf=await createPDF();$('status').textContent='Menyimpan dan mengaktifkan verifikasi...';
+  const v=await createQR();$('status').textContent='Membuat PDF master berkualitas tinggi...';
+  const pdf=await createPDF(val('exportQuality'));$('status').textContent='Menyimpan dan mengaktifkan verifikasi...';
   const payload=Object.assign(certificateData(),{token:v.token,pdfBase64:toBase64(pdf)});
   const result=await serverCall('saveCertificate',payload);
   if(!result||!result.success)throw new Error('Penerbitan belum dikonfirmasi server.');
-  if(downloadLocal){const n=val('nama').replace(/[^\w\- ]/g,'').trim().replace(/\s+/g,'_')||'Penerima';pdf.save('Piagam_'+n+'.pdf');}
-  $('status').innerHTML='<b>PIAGAM BERHASIL DITERBITKAN.</b><br><br><a target="_blank" href="'+result.fileUrl+'">BUKA PDF PIAGAM</a><br><br><a target="_blank" href="'+result.verifyUrl+'">BUKA HALAMAN VERIFIKASI</a>';
+  if(downloadLocal){$('status').textContent='Menyiapkan file unduhan...';await exportSelected(pdf);}
+  $('status').innerHTML='<b>PIAGAM BERHASIL DITERBITKAN.</b><br><br><a target="_blank" href="'+result.fileUrl+'">BUKA PDF MASTER DI GOOGLE DRIVE</a><br><br><a target="_blank" href="'+result.verifyUrl+'">BUKA HALAMAN VERIFIKASI</a>';
   loadLinks();
  }catch(err){$('status').textContent='Gagal menerbitkan piagam: '+(err.message||String(err));$('qrSignature').innerHTML='';currentVerification=null;}
  finally{button.disabled=false;}
@@ -422,7 +388,11 @@ async function restore(){
   if(d.fields&&!d.fields.metaSize)$('metaSize').value=Math.round(((Number(d.fields.dateSize)||15)+(Number(d.fields.positionSize)||15))/2);
   if(d.fields&&!d.fields.detailSize)$('detailSize').value=Math.round(((Number(d.fields.dateSize)||17)+(Number(d.fields.positionSize)||17)+(Number(d.fields.signerSize)||17)+(Number(d.fields.niySize)||17))/5);
   applyUnifiedSizes(); 
-  applyScaledHeadingSizes();
+  ['titleSize','recipientSize'].forEach(id=>{
+   const target={titleSize:'.cert-title',recipientSize:'.recipient'}[id];
+   const label={titleSize:'titleValue',recipientSize:'recipientValue'}[id];
+   document.querySelector(target).style.fontSize=val(id)+'px';$(label).textContent=val(id)+' px';
+  });
   document.querySelector('.recipient').style.color=val('recipientColor');
   $('autosaveStatus').textContent='✓ Desain terakhir dipulihkan.';return true;
  }catch(e){console.warn(e);return false;}finally{restoreMode=false;}
@@ -459,7 +429,8 @@ document.addEventListener('DOMContentLoaded',async()=>{
  ['descriptionDateGap','dateSignerGap'].forEach(id=>$(id).addEventListener('input',()=>{applyDistanceSettings();autosave();}));
  ranges.forEach(id=>$(id).addEventListener('input',()=>{
   if(id==='metaSize'||id==='detailSize')applyUnifiedSizes();
-  if(id==='titleSize'||id==='recipientSize')applyScaledHeadingSizes();
+  if(id==='titleSize'){document.querySelector('.cert-title').style.fontSize=val(id)+'px';$('titleValue').textContent=val(id)+' px';}
+  if(id==='recipientSize'){document.querySelector('.recipient').style.fontSize=val(id)+'px';$('recipientValue').textContent=val(id)+' px';}
   if(id==='logoSize')setLogoSize(val(id));if(id==='borderThickness')setFrame();if(id==='qrSize')setQRSize(val(id));autosave();
  }));
  ['borderStyle','borderColor'].forEach(id=>$(id).addEventListener(id==='borderStyle'?'change':'input',()=>{setFrame();autosave();}));
