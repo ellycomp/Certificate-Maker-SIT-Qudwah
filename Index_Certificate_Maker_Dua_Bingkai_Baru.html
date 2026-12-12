@@ -275,7 +275,8 @@ async function createPDF(quality){
  // Hanya dekorasi bingkai gambar khusus yang masih menggunakan sumber gambar;
  // seluruh teks utama tidak lagi dirasterisasi.
  if(certificate.classList.contains('border-ornamen-merah-emas')||certificate.classList.contains('border-ornamen-merah-detail')){
-  const ornamentScale=quality==='normal'?2:(quality==='hd'?4:6);\n  const c=await html2canvas(border,{scale:ornamentScale,backgroundColor:null,useCORS:true,allowTaint:false,logging:false});
+  const ornamentScale=quality==='normal'?2:(quality==='hd'?4:6);
+  const c=await html2canvas(border,{scale:ornamentScale,backgroundColor:null,useCORS:true,allowTaint:false,logging:false});
   const b=box(border);pdf.addImage(c.toDataURL('image/png'),'PNG',b.x,b.y,b.w,b.h,undefined,'FAST');c.width=1;c.height=1;
  }
  const addImage=(data,format,b)=>{
