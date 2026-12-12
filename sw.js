@@ -1,4 +1,4 @@
-const CACHE_NAME='certificate-maker-sit-qudwah-v1';
+const CACHE_NAME='certificate-maker-sit-qudwah-v2';
 const APP_SHELL=['./','./index.html','./manifest.webmanifest','./assets/logo-sit-qudwah.svg','./assets/icon-192.svg','./assets/icon-512.svg'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)).then(()=>self.skipWaiting()));
