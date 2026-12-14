@@ -150,7 +150,7 @@ function applyDistanceSettings(){
  $('dateSignerGapValue').textContent=b+' px';
 }
 function styleText(id,target){$(target).style.fontSize=val(id)+'px';$(id+'Value').textContent=val(id)+' px';}
-function setLogoSize(v){const slot=document.querySelector('.logo-slot');const img=$('logoPreview');slot.style.width=v+'px';slot.style.height=v+'px';img.style.width=v+'px';img.style.height=v+'px';const row=document.querySelector('.cert-top-row');if(row){row.style.height=v+'px';row.style.minHeight=v+'px';} $('logoValue').textContent=v+' px';}
+function setLogoSize(v){const slot=document.querySelector('.logo-slot');const img=$('logoPreview');const size=Math.max(20,Number(v)||68);slot.style.width=size+'px';slot.style.height=size+'px';slot.style.flex='0 0 '+size+'px';slot.style.overflow='hidden';img.style.width='100%';img.style.height='100%';img.style.maxWidth='100%';img.style.maxHeight='100%';img.style.objectFit='contain';img.style.objectPosition='center';img.style.flex='0 1 auto';const row=document.querySelector('.cert-top-row');if(row){row.style.height=size+'px';row.style.minHeight=size+'px';} $('logoValue').textContent=size+' px';}
 function setLogoPosition(v){const e=document.querySelector('.logo-slot');e.style.justifySelf=v==='left'?'start':(v==='right'?'end':'center');e.style.gridColumn=v==='left'?'1':(v==='right'?'3':'2');}
 function setCertificateBackground(){
  const type=val('backgroundType'),c=$('certificate'),c1=val('backgroundColor1'),c2=val('backgroundColor2'),dir=val('backgroundDirection');
