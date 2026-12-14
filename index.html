@@ -339,14 +339,20 @@ async function createPDF(quality){
  };
  const logo=$('logoPreview');
  if(logo&&logo.style.display!=='none'&&logo.src){
-  const b=box(document.querySelector('.logo-slot'));
+  const slot= document.querySelector('.logo-slot');
+  const b=box(slot);
+  // Pertahankan rasio asli lambang (object-fit:contain), jangan dipaksa memenuhi kotak persegi.
+  const naturalW=logo.naturalWidth||331,naturalH=logo.naturalHeight||468;
+  const ratio=naturalW/naturalH;
+  const fitW=Math.min(b.w,b.h*ratio),fitH=Math.min(b.h,b.w/ratio);
+  const fitBox={x:b.x+(b.w-fitW)/2,y:b.y+(b.h-fitH)/2,w:fitW,h:fitH};
   if(/\.svg(?:$|\?)/i.test(logo.src)){
-   const c=document.createElement('canvas');c.width=logo.naturalWidth||331;c.height=logo.naturalHeight||468;
+   const c=document.createElement('canvas');c.width=naturalW;c.height=naturalH;
    const ctx=c.getContext('2d');ctx.drawImage(logo,0,0,c.width,c.height);
-   addImage(c.toDataURL('image/png'),'PNG',b);c.width=1;c.height=1;
+   addImage(c.toDataURL('image/png'),'PNG',fitBox);c.width=1;c.height=1;
   }else{
    const fmt=/^data:image\/png/i.test(logo.src)?'PNG':(/^data:image\/webp/i.test(logo.src)?'WEBP':'JPEG');
-   addImage(logo.src,fmt,b);
+   addImage(logo.src,fmt,fitBox);
   }
  }
  const qr=$('qrSignature'),qrCanvas=qr.querySelector('canvas'),qrImg=qr.querySelector('img'),qb=box(qr);
