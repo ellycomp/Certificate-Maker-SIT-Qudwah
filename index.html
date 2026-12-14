@@ -49,7 +49,7 @@
 <label>Nomor Piagam (otomatis)</label><input id="nomor" value="Nomor dibuat otomatis saat piagam diterbitkan" readonly>
 <div id="numberResetPanel" style="display:none;margin-top:14px;padding:13px;border:1px solid #d8cda8;border-radius:9px;background:#fbfaf5">
  <h3 style="margin:0 0 6px;font-size:15px">PENGATURAN NOMOR PIAGAM</h3>
- <p style="font-size:12px;line-height:1.45;color:#665f4b;margin:0 0 8px">Khusus administrator. Sertifikat lama tetap VALID dan riwayat/PDF tidak dihapus.</p>
+ <p style="font-size:12px;line-height:1.45;color:#665f4b;margin:0 0 8px">Khusus administrator. Reset mencabut sertifikat lama pada unit dan tahun berjalan. Riwayat/PDF tetap tersimpan. Nomor baru dimulai dari 001.</p>
  <label for="resetUnit">Unit yang diatur</label>
  <select id="resetUnit"><option value="SDITQ">SDITQ</option><option value="KBITQ">KBITQ</option></select>
  <label for="startNumber">Nomor mulai</label>
@@ -240,12 +240,12 @@ async function resetCertificateNumbers(){
   $('resetNumberStatus').textContent='Masukkan nomor mulai antara 1 sampai 999999.';return;
  }
  const padded=String(startNumber).padStart(3,'0');
- const message='RESET NOMOR '+unit+'? Semua sertifikat tahun berjalan pada unit ini akan berstatus DICABUT. Riwayat dan PDF tetap disimpan. Penerbitan baru akan dimulai kembali dari 001.';
+ const message='RESET NOMOR '+unit+'? Semua sertifikat tahun berjalan pada unit ini akan berstatus DICABUT. Riwayat dan PDF tetap disimpan. Nomor penerbitan baru dimulai dari '+padded+'.';
  if(!confirm(message))return;
  const button=$('resetNumberButton');button.disabled=true;
  $('resetNumberStatus').textContent='Menyimpan pengaturan nomor...';
  try{
-  const result=await serverCall('resetCertificateNumbers',{unit,startNumber:1});
+  const result=await serverCall('resetCertificateNumbers',{unit,startNumber});
   $('startNumber').value='1';$('resetNumberStatus').textContent=result.message;
   $('unit').value=unit;updatePreview();
  }catch(error){
