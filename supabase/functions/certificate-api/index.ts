@@ -310,21 +310,18 @@ async function nextCertificateNumber(unit: string) {
 
   const { data: setting, error: settingError } = await supabase
     .from("certificate_number_settings")
-    .select("start_number,updated_at")
+    .select("start_number")
     .eq("unit", unit)
     .eq("year", year)
     .maybeSingle();
   if (settingError) throw new Error(settingError.message);
-  const startNumber = Math.max(1, Number(setting?.start_number || 1));
 
-  let query = supabase
+  // Nomor yang pernah dipakai tetap dianggap terpakai, termasuk arsip VALID
+  // dan DICABUT. Constraint unik database berlaku untuk seluruh baris.
+  const { data, error } = await supabase
     .from("certificates")
     .select("certificate_number")
-    .ilike("certificate_number", `%/${unit}/SR/%/${year}`)
-    .neq("verification_status", "DICABUT");
-  // Sesudah reset, nomor awal berlaku untuk penerbitan baru; arsip VALID sebelumnya tetap utuh.
-  if (setting?.updated_at) query = query.gte("created_at", setting.updated_at);
-  const { data, error } = await query;
+    .ilike("certificate_number", `%/${unit}/SR/%/${year}`);
 
   if (error) throw new Error(error.message);
 
@@ -334,7 +331,9 @@ async function nextCertificateNumber(unit: string) {
     if (match) used.add(Number(match[1]));
   }
 
-  let sequence = startNumber;
+  // Nomor awal adalah batas bawah. Jika sudah pernah dipakai, lanjut ke
+  // nomor kosong berikutnya agar tidak melanggar unique constraint.
+  let sequence = Math.max(1, Number(setting?.start_number || 1));
   while (used.has(sequence)) sequence++;
 
   return `${String(sequence).padStart(3, "0")}/${unit}/SR/${romanMonths[month]}/${year}`;
