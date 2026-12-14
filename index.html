@@ -47,6 +47,16 @@
 <label>Lambang Lembaga</label><input type="file" id="logoFile" accept="image/*">
 <label>Unit Lembaga</label><select id="unit"><option value="SDITQ">SDITQ</option><option value="KBITQ">KBITQ</option></select>
 <label>Nomor Piagam (otomatis)</label><input id="nomor" value="Nomor dibuat otomatis saat piagam diterbitkan" readonly>
+<div id="numberResetPanel" style="display:none;margin-top:14px;padding:13px;border:1px solid #d8cda8;border-radius:9px;background:#fbfaf5">
+ <h3 style="margin:0 0 6px;font-size:15px">PENGATURAN NOMOR PIAGAM</h3>
+ <p style="font-size:12px;line-height:1.45;color:#665f4b;margin:0 0 8px">Khusus administrator. Sertifikat lama tetap VALID dan riwayat/PDF tidak dihapus.</p>
+ <label for="resetUnit">Unit yang diatur</label>
+ <select id="resetUnit"><option value="SDITQ">SDITQ</option><option value="KBITQ">KBITQ</option></select>
+ <label for="startNumber">Nomor mulai</label>
+ <input id="startNumber" type="number" min="1" max="999999" step="1" value="1" inputmode="numeric">
+ <button class="btn-danger" id="resetNumberButton" type="button" onclick="resetCertificateNumbers()">RESET NOMOR PIAGAM / SERTIFIKAT</button>
+ <div id="resetNumberStatus" class="status" aria-live="polite"></div>
+</div>
 <label>Nama Penerima</label><input id="nama" placeholder="Nama lengkap penerima">
 <label>Keterangan</label><textarea id="keterangan">Diberikan sebagai bentuk penghargaan atas prestasi dan dedikasi yang telah diberikan.</textarea>
 <label>Tempat dan Tanggal</label><input id="tanggal" value="Sungai Rengit, 28 November 2026">
@@ -204,7 +214,7 @@ const SUPABASE_URL='https://gpnowrzeewbjeuxxwmyi.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable__CqWZJ7eWGixxvP2VEKf7g_tLGjJqVk';
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 async function serverCall(method,data){
- const map={prepareVerification:'prepare',saveCertificate:'save',getCertificateHistory:'history',deleteCertificateHistory:'delete',clearCertificateHistory:'clear',getAppLinks:'links'};
+ const map={prepareVerification:'prepare',saveCertificate:'save',getCertificateHistory:'history',deleteCertificateHistory:'delete',clearCertificateHistory:'clear',getAppLinks:'links',resetCertificateNumbers:'resetNumbers'};
  const action=map[method]||method;
  const {data:sessionData}=await supabaseClient.auth.getSession();
  const token=sessionData.session?.access_token;
@@ -221,6 +231,27 @@ async function serverCall(method,data){
  if(!response.ok||!result.success)throw new Error(result.error||'Permintaan ke server gagal.');
  return result.data;
 }
+
+async function resetCertificateNumbers(){
+ const unit=$('resetUnit').value;
+ const startNumber=Number($('startNumber').value);
+ if(!Number.isInteger(startNumber)||startNumber<1||startNumber>999999){
+  $('resetNumberStatus').textContent='Masukkan nomor mulai antara 1 sampai 999999.';return;
+ }
+ const padded=String(startNumber).padStart(3,'0');
+ const message='Reset nomor '+unit+' mulai '+padded+'? Sertifikat lama tetap VALID, tidak dicabut, dan PDF/riwayat tidak dihapus. Nomor lama dapat terpakai kembali.';
+ if(!confirm(message))return;
+ const button=$('resetNumberButton');button.disabled=true;
+ $('resetNumberStatus').textContent='Menyimpan pengaturan nomor...';
+ try{
+  const result=await serverCall('resetCertificateNumbers',{unit,startNumber});
+  $('resetNumberStatus').textContent=result.message+' Penerbitan berikutnya akan dimulai dari '+padded+'.';
+  $('unit').value=unit;updatePreview();
+ }catch(error){
+  $('resetNumberStatus').textContent='Gagal reset: '+(error.message||error);
+ }finally{button.disabled=false;}
+}
+
 async function loginAdmin(){
  const email=$('adminEmail').value.trim(),password=$('adminPassword').value;
  $('adminLoginStatus').textContent='Memeriksa akun...';
@@ -239,7 +270,7 @@ async function logoutAdmin(){
 }
 async function initAdminAuth(){
  const {data}=await supabaseClient.auth.getSession();
- if(data.session){$('adminLoginOverlay').style.display='none';$('logoutAdminButton').style.display='block';return true;}
+ if(data.session){$('adminLoginOverlay').style.display='none';$('logoutAdminButton').style.display='block';$('numberResetPanel').style.display='block';return true;}
  $('adminLoginOverlay').style.display='flex';return false;
 }
 async function createQR(){
