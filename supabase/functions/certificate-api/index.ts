@@ -552,35 +552,61 @@ async function clearCertificateHistory() {
 async function resetCertificateNumber(data: Record<string, unknown>) {
   const unit = clean(data.unit).toUpperCase();
   const year = new Date().getFullYear();
+  const requestedStart = Number(data.startNumber ?? 1);
+  const startNumber = Number.isInteger(requestedStart) && requestedStart >= 1 && requestedStart <= 999999
+    ? requestedStart
+    : 1;
 
   if (unit !== "SDITQ" && unit !== "KBITQ") {
     throw new Error("Unit harus SDITQ atau KBITQ.");
   }
 
-  // Opsi B: cabut seluruh sertifikat tahun berjalan untuk unit terpilih.
-  // Data riwayat dan PDF tetap disimpan; hanya status verifikasinya yang dicabut.
-  const { error: revokeError } = await supabase
+  // Ambil dahulu seluruh nomor tahun berjalan untuk unit terpilih.
+  // Pencabutan dilakukan pada semua baris, termasuk status selain VALID.
+  const pattern = `%/${unit}/SR/%/${year}`;
+  const { data: oldRows, error: listError } = await supabase
     .from("certificates")
-    .update({ verification_status: "DICABUT" })
-    .ilike("certificate_number", `%/${unit}/SR/%/${year}`)
-    .neq("verification_status", "DICABUT");
-  if (revokeError) throw new Error("Gagal mencabut sertifikat lama: " + revokeError.message);
+    .select("id,certificate_number,verification_status")
+    .ilike("certificate_number", pattern);
+  if (listError) throw new Error("Gagal membaca nomor lama: " + listError.message);
+
+  const ids = (oldRows || []).map((row) => row.id).filter(Boolean);
+  if (ids.length) {
+    const { error: revokeError } = await supabase
+      .from("certificates")
+      .update({ verification_status: "DICABUT" })
+      .in("id", ids);
+    if (revokeError) throw new Error("Gagal mencabut sertifikat lama: " + revokeError.message);
+  }
 
   const now = new Date().toISOString();
   const { error: settingError } = await supabase
     .from("certificate_number_settings")
     .upsert(
-      { unit, year, start_number: 1, updated_at: now },
+      { unit, year, start_number: startNumber, updated_at: now },
       { onConflict: "unit,year" },
     );
-  if (settingError) throw new Error("Sertifikat lama telah dicabut, tetapi pengaturan nomor gagal: " + settingError.message);
+  if (settingError) throw new Error("Status sertifikat lama telah diproses, tetapi pengaturan nomor gagal: " + settingError.message);
+
+  // Baca ulang pengaturan agar server memastikan nilai reset tersimpan.
+  const { data: savedSetting, error: verifyError } = await supabase
+    .from("certificate_number_settings")
+    .select("start_number")
+    .eq("unit", unit)
+    .eq("year", year)
+    .maybeSingle();
+  if (verifyError) throw new Error("Gagal memverifikasi pengaturan nomor: " + verifyError.message);
+  if (Number(savedSetting?.start_number) !== startNumber) {
+    throw new Error("Pengaturan nomor belum tersimpan sesuai nilai reset.");
+  }
 
   return {
     success: true,
     unit,
     year,
-    startNumber: 1,
-    message: `Reset ${unit} berhasil. Sertifikat lama tahun ${year} berstatus DICABUT dan penerbitan resmi dimulai kembali dari 001.`,
+    startNumber,
+    revokedCount: ids.length,
+    message: `RESET BERHASIL. ${ids.length} riwayat sertifikat ${unit} tahun ${year} dicabut. Nomor penerbitan berikutnya dimulai dari ${String(startNumber).padStart(3, "0")}.`,
   };
 }
 
