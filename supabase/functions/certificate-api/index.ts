@@ -511,11 +511,11 @@ async function deleteCertificateHistory(token: string) {
 
   const { error: deleteError } = await supabase
     .from("certificates")
-    .update({ verification_status: "DICABUT" })
+    .delete()
     .eq("id", record.id);
 
-  if (deleteError) throw new Error(deleteError.message);
-  return { success: true };
+  if (deleteError) throw new Error("PDF sudah dipindahkan ke Sampah, tetapi penghapusan database gagal: " + deleteError.message);
+  return { success: true, deletedCount: 1 };
 }
 
 // =====================================================
@@ -535,13 +535,14 @@ async function clearCertificateHistory() {
     }
   }
 
-  const { error: deleteError } = await supabase
+  // Hapus permanen semua baris, termasuk yang sebelumnya sudah berstatus DICABUT.
+  const { error: deleteError, count } = await supabase
     .from("certificates")
-    .update({ verification_status: "DICABUT" })
-    .neq("verification_status", "DICABUT");
+    .delete({ count: "exact" })
+    .not("id", "is", null);
 
-  if (deleteError) throw new Error(deleteError.message);
-  return { success: true };
+  if (deleteError) throw new Error("PDF telah diproses, tetapi penghapusan database gagal: " + deleteError.message);
+  return { success: true, deletedCount: count ?? (data || []).length };
 }
 
 // =====================================================
