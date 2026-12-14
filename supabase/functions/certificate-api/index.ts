@@ -308,11 +308,23 @@ async function nextCertificateNumber(unit: string) {
   const month = new Date().getMonth() + 1;
   const romanMonths = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
 
-  const { data, error } = await supabase
+  const { data: setting, error: settingError } = await supabase
+    .from("certificate_number_settings")
+    .select("start_number,updated_at")
+    .eq("unit", unit)
+    .eq("year", year)
+    .maybeSingle();
+  if (settingError) throw new Error(settingError.message);
+  const startNumber = Math.max(1, Number(setting?.start_number || 1));
+
+  let query = supabase
     .from("certificates")
     .select("certificate_number")
     .ilike("certificate_number", `%/${unit}/SR/%/${year}`)
     .neq("verification_status", "DICABUT");
+  // Sesudah reset, nomor awal berlaku untuk penerbitan baru; arsip VALID sebelumnya tetap utuh.
+  if (setting?.updated_at) query = query.gte("created_at", setting.updated_at);
+  const { data, error } = await query;
 
   if (error) throw new Error(error.message);
 
@@ -322,7 +334,7 @@ async function nextCertificateNumber(unit: string) {
     if (match) used.add(Number(match[1]));
   }
 
-  let sequence = 1;
+  let sequence = startNumber;
   while (used.has(sequence)) sequence++;
 
   return `${String(sequence).padStart(3, "0")}/${unit}/SR/${romanMonths[month]}/${year}`;
@@ -540,6 +552,37 @@ async function clearCertificateHistory() {
 // 14. TAUTAN APLIKASI
 // =====================================================
 
+async function resetCertificateNumber(data: Record<string, unknown>) {
+  const unit = clean(data.unit).toUpperCase();
+  const startNumber = Number(data.startNumber);
+  const year = new Date().getFullYear();
+
+  if (unit !== "SDITQ" && unit !== "KBITQ") {
+    throw new Error("Unit harus SDITQ atau KBITQ.");
+  }
+  if (!Number.isInteger(startNumber) || startNumber < 1 || startNumber > 999999) {
+    throw new Error("Nomor mulai harus bilangan bulat antara 1 dan 999999.");
+  }
+
+  // Pilihan A: sertifikat lama tetap VALID; tidak mengubah riwayat atau file PDF.
+  const now = new Date().toISOString();
+  const { error } = await supabase
+    .from("certificate_number_settings")
+    .upsert(
+      { unit, year, start_number: startNumber, updated_at: now },
+      { onConflict: "unit,year" },
+    );
+  if (error) throw new Error(error.message);
+
+  return {
+    success: true,
+    unit,
+    year,
+    startNumber,
+    message: `Pengaturan nomor ${unit} berhasil disimpan. Nomor mulai ${String(startNumber).padStart(3, "0")}.`,
+  };
+}
+
 async function getAppLinks() {
   return {
     supabaseUrl: SUPABASE_URL,
@@ -638,6 +681,10 @@ Deno.serve(async (req: Request) => {
       case "clear":
       case "clearCertificateHistory":
         result = await clearCertificateHistory();
+        break;
+
+      case "resetNumbers":
+        result = await resetCertificateNumber(body.data || {});
         break;
 
       case "links":
