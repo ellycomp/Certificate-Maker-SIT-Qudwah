@@ -239,13 +239,13 @@ async function resetCertificateNumbers(){
   $('resetNumberStatus').textContent='Masukkan nomor mulai antara 1 sampai 999999.';return;
  }
  const padded=String(startNumber).padStart(3,'0');
- const message='Reset nomor '+unit+' mulai '+padded+'? Sertifikat lama tetap VALID, tidak dicabut, dan PDF/riwayat tidak dihapus. Nomor lama dapat terpakai kembali.';
+ const message='RESET NOMOR '+unit+'? Semua sertifikat tahun berjalan pada unit ini akan berstatus DICABUT. Riwayat dan PDF tetap disimpan. Penerbitan baru akan dimulai kembali dari 001.';
  if(!confirm(message))return;
  const button=$('resetNumberButton');button.disabled=true;
  $('resetNumberStatus').textContent='Menyimpan pengaturan nomor...';
  try{
-  const result=await serverCall('resetCertificateNumbers',{unit,startNumber});
-  $('resetNumberStatus').textContent=result.message+' Penerbitan berikutnya akan dimulai dari '+padded+'.';
+  const result=await serverCall('resetCertificateNumbers',{unit,startNumber:1});
+  $('startNumber').value='1';$('resetNumberStatus').textContent=result.message;
   $('unit').value=unit;updatePreview();
  }catch(error){
   $('resetNumberStatus').textContent='Gagal reset: '+(error.message||error);
