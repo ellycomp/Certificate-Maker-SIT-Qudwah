@@ -150,7 +150,7 @@ function applyDistanceSettings(){
  $('dateSignerGapValue').textContent=b+' px';
 }
 function styleText(id,target){$(target).style.fontSize=val(id)+'px';$(id+'Value').textContent=val(id)+' px';}
-function setLogoSize(v){const slot=document.querySelector('.logo-slot');const img=$('logoPreview');const size=Math.max(20,Number(v)||68);slot.style.width=size+'px';slot.style.height=size+'px';slot.style.flex='0 0 '+size+'px';slot.style.overflow='visible';slot.style.display='flex';slot.style.alignItems='center';slot.style.justifyContent='center';img.style.width='auto';img.style.height='auto';img.style.maxWidth='100%';img.style.maxHeight='100%';img.style.objectFit='contain';img.style.objectPosition='center';img.style.flex='0 1 auto';img.style.display='block';const row=document.querySelector('.cert-top-row');if(row){row.style.height=size+'px';row.style.minHeight=size+'px';} $('logoValue').textContent=size+' px';}
+function setLogoSize(v){const slot=document.querySelector('.logo-slot');const img=$('logoPreview');const size=Math.max(20,Number(v)||68);slot.style.width=size+'px';slot.style.height=size+'px';slot.style.flex='0 0 '+size+'px';slot.style.overflow='visible';slot.style.display='flex';slot.style.alignItems='center';slot.style.justifyContent='center';const nw=img.naturalWidth||331,nh=img.naturalHeight||468,ratio=nw/nh;let w=size,h=size;if(ratio>=1)h=size/ratio;else w=size*ratio;img.style.width=w.toFixed(3)+'px';img.style.height=h.toFixed(3)+'px';img.style.maxWidth='100%';img.style.maxHeight='100%';img.style.objectFit='fill';img.style.objectPosition='center';img.style.flex='0 0 auto';img.style.display='block';const row=document.querySelector('.cert-top-row');if(row){row.style.height=size+'px';row.style.minHeight=size+'px';} $('logoValue').textContent=size+' px';}
 function setLogoPosition(v){const e=document.querySelector('.logo-slot');e.style.justifySelf=v==='left'?'start':(v==='right'?'end':'center');e.style.gridColumn=v==='left'?'1':(v==='right'?'3':'2');}
 function setCertificateBackground(){
  const type=val('backgroundType'),c=$('certificate'),c1=val('backgroundColor1'),c2=val('backgroundColor2'),dir=val('backgroundDirection');
@@ -203,7 +203,8 @@ $('logoFile').addEventListener('change',e=>loadImage(e.target.files[0],async dat
  try{
   logoData=await cropLogoWhitespace(data);
   $('logoPreview').src=logoData;$('logoPreview').style.display='block';
-  $('logoPlaceholder').style.display='none';autosave();
+  $('logoPreview').onload=()=>setLogoSize(val('logoSize')||68);
+  $('logoPlaceholder').style.display='none';setLogoSize(val('logoSize')||68);autosave();
  }catch(err){alert('Gagal memproses logo: '+err.message);}
 }));
 $('signatureFile').addEventListener('change',e=>loadImage(e.target.files[0],async data=>{
@@ -295,7 +296,7 @@ async function createPDF(quality){
  // Dengan demikian tata letak, font, warna/gradasi, bingkai, lambang,
  // QR, jarak, dan seluruh ornamen tidak digambar ulang dengan rumus berbeda.
  const scale=quality==='normal'?2:(quality==='hd'?3:4);
- const canvas=await html2canvas(certificate,{onclone:(clonedDoc)=>{const clonedLogo=clonedDoc.getElementById('logoPreview');if(clonedLogo){clonedLogo.style.setProperty('width','auto','important');clonedLogo.style.setProperty('height','auto','important');clonedLogo.style.setProperty('max-width','100%','important');clonedLogo.style.setProperty('max-height','100%','important');clonedLogo.style.setProperty('object-fit','contain','important');clonedLogo.style.setProperty('object-position','center','important');}},
+ const canvas=await html2canvas(certificate,{onclone:(clonedDoc)=>{const clonedLogo=clonedDoc.getElementById('logoPreview');const sourceLogo=document.getElementById('logoPreview');const slot=clonedDoc.querySelector('.logo-slot');if(clonedLogo&&slot){const size=Math.max(20,Number(val('logoSize'))||68);const nw=sourceLogo.naturalWidth||331,nh=sourceLogo.naturalHeight||468,ratio=nw/nh;let w=size,h=size;if(ratio>=1)h=size/ratio;else w=size*ratio;slot.style.width=size+'px';slot.style.height=size+'px';clonedLogo.style.setProperty('width',w.toFixed(3)+'px','important');clonedLogo.style.setProperty('height',h.toFixed(3)+'px','important');clonedLogo.style.setProperty('max-width','100%','important');clonedLogo.style.setProperty('max-height','100%','important');clonedLogo.style.setProperty('object-fit','fill','important');clonedLogo.style.setProperty('object-position','center','important');}},
   scale,
   backgroundColor:null,
   useCORS:true,
