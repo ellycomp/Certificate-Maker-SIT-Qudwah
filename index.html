@@ -102,8 +102,9 @@
 </div></section>
 <section class="panel history-panel"><h3>RIWAYAT PIAGAM / SERTIFIKAT</h3><p class="status">Daftar penerbitan yang tersimpan. Menghapus riwayat juga menghapus PDF terkait dari folder Drive. Nomor yang dihapus dapat digunakan kembali oleh penerbitan berikutnya.</p>
 <button class="btn" style="max-width:220px" onclick="loadHistory()">MUAT ULANG RIWAYAT</button>
+<button class="btn2" style="max-width:240px;margin-left:8px" onclick="hapusRiwayatTerpilih()">HAPUS YANG DIPILIH</button>
 <button class="btn-danger" style="max-width:220px;margin-left:8px" onclick="hapusSemuaRiwayat()">HAPUS SEMUA RIWAYAT</button>
-<div class="history-table-wrap"><table class="history-table"><thead><tr><th>Tanggal</th><th>Nama</th><th>Jenis</th><th>Nomor</th><th>Status</th><th>PDF</th><th>Aksi</th></tr></thead><tbody id="historyBody"><tr><td colspan="7">Memuat riwayat...</td></tr></tbody></table></div><div id="historyStatus" class="status"></div></section></div>
+<div class="history-table-wrap"><table class="history-table"><thead><tr><th><input id="selectAllHistory" type="checkbox" aria-label="Pilih semua riwayat" style="width:auto;margin:0"></th><th>Tanggal</th><th>Nama</th><th>Jenis</th><th>Nomor</th><th>Status</th><th>PDF</th><th>Aksi</th></tr></thead><tbody id="historyBody"><tr><td colspan="8">Memuat riwayat...</td></tr></tbody></table></div><div id="historyStatus" class="status"></div></section></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -468,27 +469,47 @@ async function restore(){
 }
 function htmlSafe(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function loadHistory(){
- $('historyBody').innerHTML='<tr><td colspan="7">Memuat riwayat...</td></tr>';
+ $('historyBody').innerHTML='<tr><td colspan="8">Memuat riwayat...</td></tr>';
+ $('selectAllHistory').checked=false;
  try{
   const rows=await serverCall('getCertificateHistory');
   const body=$('historyBody');body.innerHTML='';
-  if(!rows||!rows.length){body.innerHTML='<tr><td colspan="7">Belum ada riwayat penerbitan.</td></tr>';return;}
+  if(!rows||!rows.length){body.innerHTML='<tr><td colspan="8">Belum ada riwayat penerbitan.</td></tr>';return;}
   rows.forEach(row=>{
    const tr=document.createElement('tr');
-   tr.innerHTML='<td>'+htmlSafe(row.date)+'</td><td>'+htmlSafe(row.name)+'</td><td>'+htmlSafe(row.kind)+'</td><td>'+htmlSafe(row.number)+'</td><td>'+htmlSafe(row.status)+'</td><td>'+(row.pdf?'<a target="_blank" rel="noopener" href="'+htmlSafe(row.pdf)+'">Buka PDF</a>':'-')+'</td><td><button class="btn-danger mini-btn" type="button">HAPUS</button></td>';
+   tr.innerHTML='<td><input class="history-select" type="checkbox" style="width:auto;margin:0" aria-label="Pilih riwayat '+htmlSafe(row.number)+'" value="'+htmlSafe(row.token)+'"></td><td>'+htmlSafe(row.date)+'</td><td>'+htmlSafe(row.name)+'</td><td>'+htmlSafe(row.kind)+'</td><td>'+htmlSafe(row.number)+'</td><td>'+htmlSafe(row.status)+'</td><td>'+(row.pdf?'<a target="_blank" rel="noopener" href="'+htmlSafe(row.pdf)+'">Buka PDF</a>':'-')+'</td><td><button class="btn-danger mini-btn" type="button">HAPUS</button></td>';
    tr.querySelector('button').addEventListener('click',()=>hapusSatuRiwayat(row.token,row.name,row.number));body.appendChild(tr);
   });
- }catch(e){$('historyBody').innerHTML='<tr><td colspan="7">Gagal memuat: '+htmlSafe(e.message||e)+'</td></tr>';}
+  $('selectAllHistory').onchange=()=>document.querySelectorAll('.history-select').forEach(box=>box.checked=$('selectAllHistory').checked);
+  document.querySelectorAll('.history-select').forEach(box=>box.addEventListener('change',()=>{
+   const all=document.querySelectorAll('.history-select');
+   $('selectAllHistory').checked=all.length>0&&Array.from(all).every(x=>x.checked);
+  }));
+ }catch(e){$('historyBody').innerHTML='<tr><td colspan="8">Gagal memuat: '+htmlSafe(e.message||e)+'</td></tr>';}
 }
-function hapusSatuRiwayat(token,name,number){
- if(!confirm('Hapus riwayat '+number+' atas nama '+name+'? PDF terkait juga akan dihapus dari Drive. Nomor tersebut dapat dipakai kembali.'))return;
+async function hapusSatuRiwayat(token,name,number){
+ if(!confirm('Hapus permanen riwayat '+number+' atas nama '+name+'? Data riwayat akan dihapus dari database dan PDF dipindahkan ke Sampah Google Drive.'))return;
  $('historyStatus').textContent='Menghapus riwayat...';
- serverCall('deleteCertificateHistory',{token}).then(()=>{$('historyStatus').textContent='Riwayat berhasil dihapus.';loadHistory();}).catch(e=>{$('historyStatus').textContent='Gagal menghapus: '+e.message;});
+ try{await serverCall('deleteCertificateHistory',{token});$('historyStatus').textContent='Riwayat '+number+' berhasil dihapus permanen.';await loadHistory();}
+ catch(e){$('historyStatus').textContent='Gagal menghapus: '+e.message;}
 }
-function hapusSemuaRiwayat(){
- if(!confirm('PERINGATAN: Hapus SEMUA riwayat penerbitan dan pindahkan seluruh PDF terkait ke Sampah Google Drive? Tindakan ini tidak dapat dibatalkan dari aplikasi.'))return;
- $('historyStatus').textContent='Menghapus semua riwayat...';
- serverCall('clearCertificateHistory').then(()=>{$('historyStatus').textContent='Semua riwayat berhasil dihapus.';loadHistory();}).catch(e=>{$('historyStatus').textContent='Gagal menghapus: '+e.message;});
+async function hapusRiwayatTerpilih(){
+ const selected=Array.from(document.querySelectorAll('.history-select:checked')).map(x=>x.value);
+ if(!selected.length){$('historyStatus').textContent='Pilih minimal satu riwayat yang akan dihapus.';return;}
+ if(!confirm('Hapus permanen '+selected.length+' riwayat yang dipilih? Data database akan dihapus dan PDF terkait dipindahkan ke Sampah Google Drive.'))return;
+ $('historyStatus').textContent='Menghapus '+selected.length+' riwayat terpilih...';
+ let deleted=0;
+ try{
+  for(const token of selected){await serverCall('deleteCertificateHistory',{token});deleted++;}
+  $('historyStatus').textContent=deleted+' riwayat terpilih berhasil dihapus permanen.';
+  await loadHistory();
+ }catch(e){$('historyStatus').textContent=deleted+' riwayat terhapus; sisanya gagal: '+e.message;await loadHistory();}
+}
+async function hapusSemuaRiwayat(){
+ if(!confirm('PERINGATAN: Hapus PERMANEN SELURUH riwayat dari database dan pindahkan semua PDF terkait ke Sampah Google Drive? Tindakan ini tidak dapat dibatalkan dari aplikasi.'))return;
+ $('historyStatus').textContent='Menghapus seluruh riwayat...';
+ try{const result=await serverCall('clearCertificateHistory');$('historyStatus').textContent=(result.deletedCount??'Seluruh')+' riwayat berhasil dihapus permanen.';await loadHistory();}
+ catch(e){$('historyStatus').textContent='Gagal menghapus semua riwayat: '+e.message;}
 }
 
 function buatBaru(){if(confirm('Buat piagam baru? Desain tersimpan pada browser akan dihapus.')){localStorage.removeItem(DESIGN_KEY);location.reload();}}
