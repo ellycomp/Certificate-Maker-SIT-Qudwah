@@ -316,12 +316,12 @@ async function nextCertificateNumber(unit: string) {
     .maybeSingle();
   if (settingError) throw new Error(settingError.message);
 
-  // Nomor yang pernah dipakai tetap dianggap terpakai, termasuk arsip VALID
-  // dan DICABUT. Constraint unik database berlaku untuk seluruh baris.
+  // Hanya nomor dari sertifikat aktif/PENDING yang menghalangi penerbitan ulang.
   const { data, error } = await supabase
     .from("certificates")
     .select("certificate_number")
-    .ilike("certificate_number", `%/${unit}/SR/%/${year}`);
+    .ilike("certificate_number", `%/${unit}/SR/%/${year}`)
+    .neq("verification_status", "DICABUT");
 
   if (error) throw new Error(error.message);
 
@@ -331,8 +331,6 @@ async function nextCertificateNumber(unit: string) {
     if (match) used.add(Number(match[1]));
   }
 
-  // Nomor awal adalah batas bawah. Jika sudah pernah dipakai, lanjut ke
-  // nomor kosong berikutnya agar tidak melanggar unique constraint.
   let sequence = Math.max(1, Number(setting?.start_number || 1));
   while (used.has(sequence)) sequence++;
 
@@ -477,7 +475,6 @@ async function getCertificateHistory() {
   const { data, error } = await supabase
     .from("certificates")
      .select("id,created_at,recipient_name,certificate_type,certificate_number,verification_code,verification_status,pdf_url,verification_token")
-    .neq("verification_status", "DICABUT")
     .order("created_at", { ascending: false });
 
   if (error) throw new Error(error.message);
@@ -553,32 +550,36 @@ async function clearCertificateHistory() {
 
 async function resetCertificateNumber(data: Record<string, unknown>) {
   const unit = clean(data.unit).toUpperCase();
-  const startNumber = Number(data.startNumber);
   const year = new Date().getFullYear();
 
   if (unit !== "SDITQ" && unit !== "KBITQ") {
     throw new Error("Unit harus SDITQ atau KBITQ.");
   }
-  if (!Number.isInteger(startNumber) || startNumber < 1 || startNumber > 999999) {
-    throw new Error("Nomor mulai harus bilangan bulat antara 1 dan 999999.");
-  }
 
-  // Pilihan A: sertifikat lama tetap VALID; tidak mengubah riwayat atau file PDF.
+  // Opsi B: cabut seluruh sertifikat tahun berjalan untuk unit terpilih.
+  // Data riwayat dan PDF tetap disimpan; hanya status verifikasinya yang dicabut.
+  const { error: revokeError } = await supabase
+    .from("certificates")
+    .update({ verification_status: "DICABUT" })
+    .ilike("certificate_number", `%/${unit}/SR/%/${year}`)
+    .neq("verification_status", "DICABUT");
+  if (revokeError) throw new Error("Gagal mencabut sertifikat lama: " + revokeError.message);
+
   const now = new Date().toISOString();
-  const { error } = await supabase
+  const { error: settingError } = await supabase
     .from("certificate_number_settings")
     .upsert(
-      { unit, year, start_number: startNumber, updated_at: now },
+      { unit, year, start_number: 1, updated_at: now },
       { onConflict: "unit,year" },
     );
-  if (error) throw new Error(error.message);
+  if (settingError) throw new Error("Sertifikat lama telah dicabut, tetapi pengaturan nomor gagal: " + settingError.message);
 
   return {
     success: true,
     unit,
     year,
-    startNumber,
-    message: `Pengaturan nomor ${unit} berhasil disimpan. Nomor mulai ${String(startNumber).padStart(3, "0")}.`,
+    startNumber: 1,
+    message: `Reset ${unit} berhasil. Sertifikat lama tahun ${year} berstatus DICABUT dan penerbitan resmi dimulai kembali dari 001.`,
   };
 }
 
